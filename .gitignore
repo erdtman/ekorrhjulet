@@ -1,0 +1,11 @@
+node_modules
+dist
+.env
+*.db
+*.db-wal
+*.db-shm
+.vite
+.turbo
+.DS_Store
+server/data/
+dev-dist

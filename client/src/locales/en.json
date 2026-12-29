@@ -1,0 +1,138 @@
+{
+  "common": {
+    "appName": "Training Tracker",
+    "save": "Save",
+    "saved": "Saved",
+    "cancel": "Cancel",
+    "close": "Close",
+    "loading": "Loading…",
+    "error": "Something went wrong. Try again.",
+    "back": "Back"
+  },
+  "nav": {
+    "home": "Today",
+    "history": "History",
+    "teams": "Teams",
+    "settings": "Settings"
+  },
+  "category": {
+    "tryck": "Push",
+    "bal": "Core",
+    "ben": "Legs",
+    "drag": "Pull"
+  },
+  "exercises": {
+    "title": "Exercises",
+    "hint": "Choose which exercises rotate in each category — adapt to your equipment. At least one exercise per category must stay selected."
+  },
+  "login": {
+    "title": "Sign in",
+    "intro": "Enter your email and we'll send you a one-time code.",
+    "email": "Email",
+    "sendCode": "Send code",
+    "codeSentTo": "We sent a 6-digit code to {email}.",
+    "code": "Code",
+    "verify": "Sign in",
+    "resend": "Send a new code",
+    "invalidEmail": "That doesn't look like an email address.",
+    "invalidCode": "Wrong code. Try again.",
+    "expired": "The code has expired. Request a new one.",
+    "tooManyAttempts": "Too many attempts. Request a new code.",
+    "cooldown": "Please wait a minute before requesting a new code.",
+    "rateLimited": "Too many codes requested. Try again later."
+  },
+  "onboarding": {
+    "title": "Welcome!",
+    "intro": "A few details and you're ready to go.",
+    "name": "Display name",
+    "timezone": "Timezone",
+    "language": "Language",
+    "remindersTitle": "Daily reminders",
+    "remindersIntro": "Two reminders per day, at your times. Each one tells you exactly which exercises are up.",
+    "reminder1": "Morning reminder",
+    "reminder2": "Evening reminder",
+    "finish": "Get started"
+  },
+  "home": {
+    "nextUp": "Today's exercises",
+    "yesterday": "Yesterday",
+    "tomorrow": "Tomorrow",
+    "allDone": "All four done for today. See you tomorrow!",
+    "video": "Video",
+    "streak": "Current streak",
+    "days": "{n} day | {n} days"
+  },
+  "history": {
+    "title": "History",
+    "currentStreak": "Current streak",
+    "longestAllTime": "Longest ever",
+    "longestYear": "Longest this year",
+    "longestMonth": "Longest this month",
+    "week": "This week",
+    "month": "This month",
+    "year": "This year",
+    "prevWeek": "Last week",
+    "prevMonth": "Last month",
+    "prevYear": "Last year",
+    "legendFull": "4 done",
+    "legendHalf": "1–3 done",
+    "legendMissed": "0 done",
+    "dayTitle": "Activities on {date}",
+    "noActivities": "No activities this day."
+  },
+  "teams": {
+    "title": "Teams",
+    "empty": "You're not in a team yet. Create one and invite a friend!",
+    "create": "Create team",
+    "name": "Team name",
+    "members": "{n} member | {n} members",
+    "invite": "Invite by email",
+    "inviteSend": "Send invite",
+    "inviteSent": "Invite sent!",
+    "alreadyMember": "That person is already a member.",
+    "leaderboard": "Streak leaderboard",
+    "fullTeamStreak": "Full-team streak",
+    "fullTeamStreakHint": "Days in a row where everyone did all four exercises",
+    "teamHeatmap": "Team heatmap",
+    "pctWeek": "Team % this week",
+    "pctMonth": "Team % this month",
+    "stream": "Stream",
+    "joined": "{name} joined the team",
+    "didExercise": "{name} did {exercise}",
+    "completedDay": "day complete",
+    "milestone": "{n}-day streak!",
+    "leave": "Leave team",
+    "leaveConfirm": "Leave this team?",
+    "remove": "Remove",
+    "removeConfirm": "Remove {name} from the team?",
+    "owner": "Owner"
+  },
+  "join": {
+    "title": "Team invite",
+    "invitedBy": "{name} has invited you to the team {team}.",
+    "signInFirst": "Sign in with your email to join.",
+    "accept": "Join team",
+    "invalid": "This invite link is not valid.",
+    "expired": "This invite link has expired.",
+    "used": "This invite has already been used."
+  },
+  "settings": {
+    "title": "Settings",
+    "profile": "Profile",
+    "name": "Display name",
+    "timezone": "Timezone",
+    "language": "Language",
+    "reminders": "Reminders",
+    "reminderHint": "Reminders are sent as push notifications on this device when the app is installed to your home screen.",
+    "enablePush": "Enable notifications",
+    "pushEnabled": "Notifications are on",
+    "disablePush": "Turn off on this device",
+    "pushUnsupported": "This browser doesn't support push notifications. On iPhone, install the app to your home screen first (Share → Add to Home Screen).",
+    "pushDenied": "Notifications are blocked for this app in your system settings.",
+    "signOut": "Sign out"
+  },
+  "language": {
+    "sv": "Svenska",
+    "en": "English"
+  }
+}

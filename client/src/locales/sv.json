@@ -1,0 +1,138 @@
+{
+  "common": {
+    "appName": "Training Tracker",
+    "save": "Spara",
+    "saved": "Sparat",
+    "cancel": "Avbryt",
+    "close": "Stäng",
+    "loading": "Laddar…",
+    "error": "Något gick fel. Försök igen.",
+    "back": "Tillbaka"
+  },
+  "nav": {
+    "home": "Idag",
+    "history": "Historik",
+    "teams": "Lag",
+    "settings": "Inställningar"
+  },
+  "category": {
+    "tryck": "Tryck",
+    "bal": "Bål",
+    "ben": "Ben",
+    "drag": "Drag"
+  },
+  "exercises": {
+    "title": "Övningar",
+    "hint": "Välj vilka övningar som roterar i varje kategori – anpassa efter din utrustning. Minst en övning per kategori måste vara vald."
+  },
+  "login": {
+    "title": "Logga in",
+    "intro": "Ange din e-post så skickar vi en engångskod.",
+    "email": "E-post",
+    "sendCode": "Skicka kod",
+    "codeSentTo": "Vi har skickat en 6-siffrig kod till {email}.",
+    "code": "Kod",
+    "verify": "Logga in",
+    "resend": "Skicka ny kod",
+    "invalidEmail": "Det där ser inte ut som en e-postadress.",
+    "invalidCode": "Fel kod. Försök igen.",
+    "expired": "Koden har gått ut. Begär en ny.",
+    "tooManyAttempts": "För många försök. Begär en ny kod.",
+    "cooldown": "Vänta en minut innan du begär en ny kod.",
+    "rateLimited": "För många koder begärda. Försök igen senare."
+  },
+  "onboarding": {
+    "title": "Välkommen!",
+    "intro": "Några uppgifter så är du igång.",
+    "name": "Visningsnamn",
+    "timezone": "Tidszon",
+    "language": "Språk",
+    "remindersTitle": "Dagliga påminnelser",
+    "remindersIntro": "Två påminnelser om dagen, på dina tider. Varje påminnelse säger exakt vilka övningar som står på tur.",
+    "reminder1": "Morgonpåminnelse",
+    "reminder2": "Kvällspåminnelse",
+    "finish": "Kör igång"
+  },
+  "home": {
+    "nextUp": "Dagens övningar",
+    "yesterday": "Igår",
+    "tomorrow": "Imorgon",
+    "allDone": "Alla fyra övningarna klara för idag. Vi ses imorgon!",
+    "video": "Video",
+    "streak": "Nuvarande svit",
+    "days": "{n} dag | {n} dagar"
+  },
+  "history": {
+    "title": "Historik",
+    "currentStreak": "Nuvarande svit",
+    "longestAllTime": "Längsta någonsin",
+    "longestYear": "Längsta i år",
+    "longestMonth": "Längsta denna månad",
+    "week": "Denna vecka",
+    "month": "Denna månad",
+    "year": "I år",
+    "prevWeek": "Förra veckan",
+    "prevMonth": "Förra månaden",
+    "prevYear": "Förra året",
+    "legendFull": "4 klara",
+    "legendHalf": "1–3 klara",
+    "legendMissed": "0 klara",
+    "dayTitle": "Aktiviteter {date}",
+    "noActivities": "Inga aktiviteter den här dagen."
+  },
+  "teams": {
+    "title": "Lag",
+    "empty": "Du är inte med i något lag än. Skapa ett och bjud in en kompis!",
+    "create": "Skapa lag",
+    "name": "Lagnamn",
+    "members": "{n} medlem | {n} medlemmar",
+    "invite": "Bjud in via e-post",
+    "inviteSend": "Skicka inbjudan",
+    "inviteSent": "Inbjudan skickad!",
+    "alreadyMember": "Den personen är redan medlem.",
+    "leaderboard": "Svit-topplista",
+    "fullTeamStreak": "Hela lagets svit",
+    "fullTeamStreakHint": "Dagar i rad där alla klarade alla fyra övningarna",
+    "teamHeatmap": "Lagets värmekarta",
+    "pctWeek": "Lag-% denna vecka",
+    "pctMonth": "Lag-% denna månad",
+    "stream": "Flöde",
+    "joined": "{name} gick med i laget",
+    "didExercise": "{name} klarade {exercise}",
+    "completedDay": "dagen klar",
+    "milestone": "{n} dagars svit!",
+    "leave": "Lämna laget",
+    "leaveConfirm": "Lämna det här laget?",
+    "remove": "Ta bort",
+    "removeConfirm": "Ta bort {name} från laget?",
+    "owner": "Ägare"
+  },
+  "join": {
+    "title": "Laginbjudan",
+    "invitedBy": "{name} har bjudit in dig till laget {team}.",
+    "signInFirst": "Logga in med din e-post för att gå med.",
+    "accept": "Gå med i laget",
+    "invalid": "Den här inbjudningslänken är inte giltig.",
+    "expired": "Den här inbjudningslänken har gått ut.",
+    "used": "Den här inbjudan har redan använts."
+  },
+  "settings": {
+    "title": "Inställningar",
+    "profile": "Profil",
+    "name": "Visningsnamn",
+    "timezone": "Tidszon",
+    "language": "Språk",
+    "reminders": "Påminnelser",
+    "reminderHint": "Påminnelser skickas som pushnotiser på den här enheten när appen är installerad på hemskärmen.",
+    "enablePush": "Slå på notiser",
+    "pushEnabled": "Notiser är på",
+    "disablePush": "Stäng av på den här enheten",
+    "pushUnsupported": "Den här webbläsaren stöder inte pushnotiser. På iPhone: installera appen på hemskärmen först (Dela → Lägg till på hemskärmen).",
+    "pushDenied": "Notiser är blockerade för appen i systeminställningarna.",
+    "signOut": "Logga ut"
+  },
+  "language": {
+    "sv": "Svenska",
+    "en": "English"
+  }
+}
