@@ -22,6 +22,9 @@ jobs:
       - name: Build client
         run: npm run build -w client
 
+      - name: Build server
+        run: npm run build -w server
+
       - name: Upload site
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
@@ -31,3 +34,27 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           local-dir: client/dist/
           server-dir: /domains/ekorrhjulet.app/public_html/
+
+      - name: Upload server
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_HOST }}
+          port: ${{ secrets.FTP_PORT }}
+          username: ${{ secrets.FTP_USER }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: server/
+          server-dir: /ekorrhjulet-server/
+          # Overrides the action's defaults, so the defaults are repeated here.
+          # data/ and *.db are excluded so the live SQLite database is neither
+          # uploaded nor deleted by the sync. node_modules is installed on the
+          # server, not shipped. src/ and tsconfig are not needed at runtime.
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            **/data/**
+            **/*.db
+            **/*.db-wal
+            **/*.db-shm
+            **/src/**
+            **/tsconfig.json
