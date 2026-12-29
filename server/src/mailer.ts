@@ -2,13 +2,27 @@ import nodemailer, { type Transporter } from 'nodemailer';
 import { config } from './config.js';
 
 /**
- * Email delivery. With SMTP_URL set, mails go through SMTP; otherwise they are
- * printed to stdout (dev mode). OTP mails use the recipient's locale; invite
- * mails use the inviter's locale (§7-O).
+ * Email delivery. With SMTP_HOST (preferred) or SMTP_URL set, mails go through
+ * SMTP; otherwise they are printed to stdout (dev mode). OTP mails use the
+ * recipient's locale; invite mails use the inviter's locale (§7-O).
  */
 
-let transporter: Transporter | null = null;
-if (config.smtpUrl) transporter = nodemailer.createTransport(config.smtpUrl);
+function createTransporter(): Transporter | null {
+  // Discrete settings first: they need no percent-encoding, so a password
+  // containing @ : / # ? works as-is.
+  if (config.smtpHost) {
+    return nodemailer.createTransport({
+      host: config.smtpHost,
+      port: config.smtpPort,
+      secure: config.smtpSecure,
+      auth: config.smtpUser ? { user: config.smtpUser, pass: config.smtpPass } : undefined,
+    });
+  }
+  if (config.smtpUrl) return nodemailer.createTransport(config.smtpUrl);
+  return null;
+}
+
+const transporter: Transporter | null = createTransporter();
 
 async function send(to: string, subject: string, text: string): Promise<void> {
   if (!transporter) {

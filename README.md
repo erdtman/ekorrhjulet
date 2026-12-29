@@ -39,7 +39,11 @@ npm start       # serves the API and the built client on :3001
 | `PORT` | `3001` | API/app port |
 | `DATA_DIR` | `server/data` | SQLite DB + generated VAPID keys |
 | `APP_ORIGIN` | `http://localhost:5173` | Public origin used in emails; https enables Secure cookies |
-| `SMTP_URL` | _(unset)_ | `smtp://user:pass@host:port`; unset = log emails to stdout |
+| `SMTP_HOST` | _(unset)_ | SMTP server; set it to send mail. Unset and no `SMTP_URL` = log emails to stdout |
+| `SMTP_PORT` | `465` | `465` implicit TLS, `587` STARTTLS |
+| `SMTP_USER` / `SMTP_PASS` | _(unset)_ | SMTP credentials, used verbatim -- no percent-encoding needed |
+| `SMTP_SECURE` | `true` on port 465 | Override TLS mode (`true`/`false`) |
+| `SMTP_URL` | _(unset)_ | Fallback, only when `SMTP_HOST` is unset: `smtp://user:pass@host:port`, every component percent-encoded (`@` in a username is `%40`) |
 | `EMAIL_FROM` | `Training Tracker <no-reply@localhost>` | From header |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | _(auto-generated)_ | Web Push keys |
 
