@@ -33,7 +33,7 @@ jobs:
           username: ${{ secrets.FTP_USER }}
           password: ${{ secrets.FTP_PASSWORD }}
           local-dir: client/dist/
-          server-dir: /domains/ekorrhjulet.app/public_html/
+          server-dir: /public_html/
 
       - name: Upload server
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
