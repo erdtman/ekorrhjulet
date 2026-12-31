@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { api, type Exercise } from '../api';
 import ExercisePicker from '../components/ExercisePicker.vue';
 import TimePicker24 from '../components/TimePicker24.vue';
@@ -9,6 +9,7 @@ import { store } from '../store';
 
 const { t } = useI18n();
 const router = useRouter();
+const route = useRoute();
 
 const name = ref(store.user?.display_name ?? '');
 const timezone = ref(store.user?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
@@ -42,7 +43,7 @@ async function finish() {
       { slot: 2, local_time: time2.value, enabled: true },
     ]);
     store.user = user;
-    router.replace('/');
+    router.replace(typeof route.query.redirect === 'string' ? route.query.redirect : '/');
   } catch {
     error.value = t('common.error');
   } finally {

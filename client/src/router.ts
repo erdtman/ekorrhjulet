@@ -22,7 +22,7 @@ router.beforeEach(async (to) => {
   if (!store.loaded) await loadUser();
   if (to.meta.public) return true;
   if (!store.user) return { name: 'login', query: { redirect: to.fullPath } };
-  if (!store.user.onboarded && to.name !== 'onboarding') return { name: 'onboarding' };
+  if (!store.user.onboarded && to.name !== 'onboarding') return { name: 'onboarding', query: { redirect: to.fullPath } };
   if (store.user.onboarded && to.name === 'onboarding') return { name: 'home' };
   return true;
 });

@@ -36,6 +36,10 @@ describe('signed in but not onboarded', () => {
     expect((await visit(path, fresh)).at().name).toBe('onboarding');
   });
 
+  it('remembers the target while onboarding', async () => {
+    expect((await visit('/teams/t1', fresh)).at().query.redirect).toBe('/teams/t1');
+  });
+
   it('can still open an invite', async () => {
     expect((await visit('/join/tok', fresh)).at().name).toBe('join');
   });
