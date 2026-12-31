@@ -197,7 +197,7 @@ onMounted(load);
 .home {
   display: flex;
   flex-direction: column;
-  max-height: calc(100dvh - 116px - env(safe-area-inset-bottom));
+  max-height: calc(100dvh - 116px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
 
 .home > * {
