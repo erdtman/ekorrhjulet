@@ -21,8 +21,30 @@ Without `SMTP_URL`, OTP and invite emails are printed to the server console — 
 ## Tests
 
 ```bash
-npm test   # vitest: rotation engine + streak/percentage math
+npm test                # everything below except e2e, ~10 s
+npm run test:watch      # re-runs what your change affects
+npm run test:coverage   # + coverage, with minimum thresholds; HTML in coverage/
+npm run test:e2e        # production build in a mobile browser
+npm run typecheck       # server, client and the tests themselves
+npm run test:all        # all of it, as CI does
 ```
+
+The first e2e run needs a browser: `npx playwright install chromium`.
+
+| Layer | Where | What is real |
+|---|---|---|
+| Server unit | `server/src/*.test.ts` | Rotation, stats, dates, auth, reminders, team metrics; in-memory SQLite, frozen clock |
+| Server API | `server/src/routes.*.test.ts`, `app.test.ts` | The whole Express app over HTTP, signed in through the real OTP flow |
+| Server process | `server/src/process.test.ts` | `index.ts` and the seeder as separate processes with a database on disk |
+| Client | `client/src/**/*.test.ts` | Every view and component with the real API module; only `fetch` is faked |
+| Contract | `tests/contract/` | The client's `api.ts` against the real server: catches the two drifting apart |
+| End-to-end | `tests/e2e/` | Built client and server, separate database per worker, mobile Chromium |
+
+Tests read login codes and invite links from the emails the server prints when SMTP is not configured, so there are no test-only hooks in the app. Environment variables such as `SMTP_*` and `DATA_DIR` are overridden: tests never send mail or touch `server/data`.
+
+**Known bugs** are written as the desired behavior in `server/src/known-bugs.test.ts` and `client/src/known-bugs.test.ts` with `it.fails`. They turn red when the bug is fixed; change them to `it` then. One is also reproduced in a real browser, in `tests/e2e/training.spec.ts` (`test.fail`).
+
+CI runs everything on pull requests, and again on `main` before deploying.
 
 ## Production
 

@@ -9,3 +9,6 @@ dist
 .DS_Store
 server/data/
 dev-dist
+coverage
+test-results
+playwright-report
