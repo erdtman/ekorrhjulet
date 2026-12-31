@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { Router } from 'express';
+import { Router, type Request, type RequestHandler, type Response } from 'express';
 import {
   clearSessionCookie,
   normalizeEmail,
@@ -23,12 +23,23 @@ import type { Category } from './types.js';
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+/**
+ * Required around every async handler. Express 4 ignores the promise a handler
+ * returns, so a rejection (say, a mail server refusing an address) would be
+ * unhandled and end the process. This passes it to the error handler instead.
+ */
+function asyncHandler(handler: (req: Request, res: Response) => Promise<unknown>): RequestHandler {
+  return (req, res, next) => {
+    handler(req, res).catch(next);
+  };
+}
+
 export function createRouter(repo: Repo): Router {
   const r = Router();
 
   // ---------- auth ----------
 
-  r.post('/auth/request-otp', async (req, res) => {
+  r.post('/auth/request-otp', asyncHandler(async (req, res) => {
     const email = normalizeEmail(req.body?.email);
     if (!email) return res.status(400).json({ error: 'invalid_email' });
     const locale = typeof req.body?.locale === 'string' ? req.body.locale : 'en';
@@ -36,7 +47,7 @@ export function createRouter(repo: Repo): Router {
     if (result === 'rate_limited') return res.status(429).json({ error: 'rate_limited' });
     if (result === 'cooldown') return res.status(429).json({ error: 'cooldown' });
     res.json({ ok: true });
-  });
+  }));
 
   r.post('/auth/verify-otp', (req, res) => {
     const email = normalizeEmail(req.body?.email);
@@ -303,7 +314,7 @@ export function createRouter(repo: Repo): Router {
     });
   });
 
-  r.post('/teams/:id/invites', requireAuth, async (req, res) => {
+  r.post('/teams/:id/invites', requireAuth, asyncHandler(async (req, res) => {
     if (!requireActiveMember(req, res)) return;
     const email = normalizeEmail(req.body?.email);
     if (!email) return res.status(400).json({ error: 'invalid_email' });
@@ -318,7 +329,7 @@ export function createRouter(repo: Repo): Router {
     const inviter = req.user!;
     await sendInviteEmail(email, team.name, inviter.display_name ?? inviter.email, token, inviter.locale);
     res.status(201).json({ ok: true });
-  });
+  }));
 
   r.post('/teams/:id/leave', requireAuth, (req, res) => {
     if (!requireActiveMember(req, res)) return;
