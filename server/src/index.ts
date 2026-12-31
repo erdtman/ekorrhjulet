@@ -24,7 +24,8 @@ app.use('/api', createRouter(repo));
 const here = dirname(fileURLToPath(import.meta.url)); // server/src or server/dist
 const clientDist = join(here, '..', '..', 'client', 'dist');
 if (existsSync(clientDist)) {
-  app.use(express.static(clientDist));
+  // dotfiles: /.well-known/assetlinks.json links the Android app to this site.
+  app.use(express.static(clientDist, { dotfiles: 'allow' }));
   app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(join(clientDist, 'index.html')));
 }
 
