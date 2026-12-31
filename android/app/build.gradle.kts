@@ -8,12 +8,12 @@ val twaHost = providers.gradleProperty("twaHost").get()
 val keystoreFile = providers.environmentVariable("ANDROID_KEYSTORE_FILE").orNull
 
 android {
-    namespace = "se.ekorrhjulet.app"
+    namespace = "app.ekorrhjulet"
     compileSdk = 36
 
     defaultConfig {
         // Permanent once published on Google Play. Also listed in assetlinks.json.
-        applicationId = "se.ekorrhjulet.app"
+        applicationId = "app.ekorrhjulet"
         minSdk = 26
         targetSdk = 36
         versionCode = providers.gradleProperty("versionCode").orElse("1").get().toInt()
