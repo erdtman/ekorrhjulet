@@ -27,12 +27,12 @@ test('two people train together: create, invite by email, join, compare, remove'
   await bo.getByLabel('Code').press('Enter');
   await bo.getByLabel('Display name').fill('Bo');
   await bo.getByRole('button', { name: 'Get started' }).click();
-  await checkOff(bo, 'Core');
-  // Known bug (client/src/known-bugs.test.ts): onboarding forgets the invite, so open it again.
-  await bo.goto(invite);
   await bo.getByRole('button', { name: 'Join team' }).click();
   await expect(bo.getByRole('heading', { name: 'Squirrels' })).toBeVisible();
   await expect(bo.getByRole('button', { name: 'Remove' })).toHaveCount(0); // not the owner
+  await navigate(bo, 'Today');
+  await checkOff(bo, 'Core');
+  await navigate(bo, 'Teams');
 
   await anna.reload();
   await expect(anna.getByText('Bo joined the team')).toBeVisible();

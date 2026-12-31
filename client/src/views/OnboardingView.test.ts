@@ -3,6 +3,7 @@ import { store } from '../store';
 import { catalog, user } from '../testing/fixtures';
 import { fail, mockApi } from '../testing/mock-api';
 import { mountView } from '../testing/mount';
+import LoginView from './LoginView.vue';
 import OnboardingView from './OnboardingView.vue';
 
 const saved = user({ display_name: 'Anna' });
@@ -69,5 +70,22 @@ describe('OnboardingView', () => {
     api.set('PUT /me/reminders', { user: saved });
     await click('Get started');
     expect(path()).toBe('/');
+  });
+
+  it('brings a new user back to their invite', async () => {
+    mockApi({
+      ...routes(),
+      'POST /auth/request-otp': { ok: true },
+      'POST /auth/verify-otp': { user: user({ onboarded: false, display_name: null }), created: true },
+    });
+    const login = await mountView(LoginView, '/login?redirect=/join/tok');
+    await login.wrapper.find('#email').setValue('anna@example.com');
+    await login.click('Send code');
+    await login.wrapper.find('#code').setValue('123456');
+    await login.click('Sign in');
+    const { wrapper, click, path } = await mountView(OnboardingView, login.path());
+    await wrapper.find('#name').setValue('Anna');
+    await click('Get started');
+    expect(path()).toBe('/join/tok');
   });
 });

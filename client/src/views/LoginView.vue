@@ -40,7 +40,7 @@ async function verify() {
     const { user } = await api.verifyOtp(email.value.trim(), code.value.trim(), timezone, locale.value, navigator.userAgent.slice(0, 200));
     store.user = user;
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/';
-    router.replace(user.onboarded ? redirect : '/onboarding');
+    router.replace(user.onboarded ? redirect : { path: '/onboarding', query: { redirect: route.query.redirect } });
   } catch (err) {
     if (err instanceof ApiError && err.code === 'expired') error.value = t('login.expired');
     else if (err instanceof ApiError && err.code === 'too_many_attempts') error.value = t('login.tooManyAttempts');
