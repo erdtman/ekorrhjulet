@@ -49,6 +49,14 @@ describe('server process', () => {
     expect(stats.pct_week).toBeGreaterThan(0);
     expect(await (await get('/push/public-key', cookie)).json()).toEqual(key);
   }, 30_000);
+
+  it('keeps running when the mail server is unreachable', async () => {
+    server = await startServer({
+      DATA_DIR: dataDir, SMTP_HOST: '127.0.0.1', SMTP_PORT: '9', SMTP_SECURE: 'false', // nothing listens on port 9
+    });
+    expect((await post('/auth/request-otp', { email: 'anna@example.com' })).status).toBe(500);
+    expect((await get('/me', '')).status).toBe(401);
+  }, 30_000);
 });
 
 describe('demo seeder', () => {

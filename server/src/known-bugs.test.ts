@@ -1,10 +1,6 @@
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { advance, createTestApp, MINUTE, setNow, type Client, type TestApp } from './testing/harness.js';
-import { startServer } from './testing/process.js';
 import { CATEGORIES } from './types.js';
 
 /**
@@ -24,27 +20,6 @@ beforeEach(async () => {
 });
 
 describe('known bugs', () => {
-  // Express 4 does not catch rejected async handlers, so a failed sendMail in
-  // request-otp (or in team invites) is an unhandled rejection: Node exits.
-  it.fails('survives an SMTP failure while sending a login code', async () => {
-    vi.useRealTimers();
-    const dataDir = mkdtempSync(join(tmpdir(), 'tt-smtp-'));
-    const server = await startServer({
-      DATA_DIR: dataDir, SMTP_HOST: '127.0.0.1', SMTP_PORT: '9', SMTP_SECURE: 'false', // nothing listens on port 9
-    });
-    try {
-      const status = await fetch(`${server.url}/api/auth/request-otp`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: '{"email":"anna@example.com"}',
-      }).then((r) => r.status, () => 'connection lost');
-      expect(status).toBe(500);
-    } finally {
-      await server.stop();
-      rmSync(dataDir, { recursive: true, force: true });
-    }
-  }, 30_000);
-
   // parseCookies() lets decodeURIComponent throw, so any foreign cookie with a
   // stray % locks that browser out of the whole API.
   it.fails('ignores a malformed cookie set by someone else', async () => {
