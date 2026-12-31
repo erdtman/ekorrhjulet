@@ -21,7 +21,7 @@ async function load() {
   }
 }
 
-async function checkOff(category: Exercise['category'], done: boolean) {
+async function checkOff(category: Exercise['category'], done: boolean, box: HTMLInputElement) {
   if (done || busyCategory.value) return;
   busyCategory.value = category;
   error.value = '';
@@ -35,6 +35,8 @@ async function checkOff(category: Exercise['category'], done: boolean) {
     }
   } catch {
     error.value = t('common.error');
+    // The browser checked the box on tap; Vue won't undo that, as item.done didn't change.
+    box.checked = today.value?.items.find((i) => i.category === category)?.done ?? false;
     await load();
   } finally {
     busyCategory.value = null;
@@ -78,8 +80,8 @@ onMounted(load);
             type="checkbox"
             class="checkbox"
             :checked="item.done"
-            :disabled="item.done || busyCategory === item.category"
-            @change="checkOff(item.category, item.done)"
+            :disabled="item.done || busyCategory !== null"
+            @change="checkOff(item.category, item.done, $event.target as HTMLInputElement)"
           />
           <div class="grow">
             <div class="cat">{{ t(`category.${item.category}`) }}</div>

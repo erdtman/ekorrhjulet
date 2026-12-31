@@ -12,8 +12,8 @@ async function home(routes: Record<string, unknown> = {}) {
   const api = mockApi({ 'GET /today': today(), 'GET /stats': stats(), ...routes });
   const view = await mountView(HomeView);
   const boxes = () => view.wrapper.findAll<HTMLInputElement>('.today-card input');
-  // After a click the browser has ticked the box by itself, so tests that click
-  // look at the row's state, which only the server's answer changes.
+  // The browser ticks a clicked box by itself; the row's state only changes with
+  // the server's answer.
   const done = () => view.wrapper.findAll('.today-card .exercise-row').map((r) => r.classes('done'));
   return { api, boxes, done, ...view };
 }
@@ -118,5 +118,39 @@ describe('checking off', () => {
     await flushPromises();
     expect(wrapper.find('.error').text()).toContain('Something went wrong');
     expect(done()).toEqual([true, false, true, false]);
+    expect(boxes().map((b) => b.element.checked)).toEqual([true, false, true, false]);
+  });
+
+  it('unchecks an exercise that could not be logged, so it can be tried again', async () => {
+    const { api, boxes } = await home({ [LOG]: fail(500) });
+    await boxes()[0].setValue(true);
+    await flushPromises();
+    expect(boxes()[0].element.checked).toBe(false);
+    expect(boxes()[0].element.disabled).toBe(false);
+    api.set(LOG, { activity: {}, ...today(['tryck']) });
+    await boxes()[0].setValue(true);
+    await flushPromises();
+    expect(boxes()[0].element.checked).toBe(true);
+  });
+
+  it('keeps a logged exercise checked when only the streak refresh fails', async () => {
+    const { api, boxes } = await home({
+      'GET /today': today(['tryck', 'bal', 'ben']),
+      [LOG]: { activity: {}, ...today(['tryck', 'bal', 'ben', 'drag']) },
+    });
+    api.set('GET /stats', fail(500));
+    await boxes()[3].setValue(true);
+    await flushPromises();
+    expect(boxes()[3].element.checked).toBe(true);
+  });
+
+  it('locks every box while one exercise is saving', async () => {
+    const reply = deferred<object>();
+    const { boxes } = await home({ [LOG]: () => reply.promise });
+    await boxes()[0].setValue(true);
+    expect(boxes().map((b) => b.element.disabled)).toEqual([true, true, true, true]);
+    reply.resolve({ activity: {}, ...today(['tryck']) });
+    await flushPromises();
+    expect(boxes().map((b) => b.element.disabled)).toEqual([true, false, false, false]);
   });
 });

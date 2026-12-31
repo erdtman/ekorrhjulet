@@ -42,7 +42,7 @@ The first e2e run needs a browser: `npx playwright install chromium`.
 
 Tests read login codes and invite links from the emails the server prints when SMTP is not configured, so there are no test-only hooks in the app. Environment variables such as `SMTP_*` and `DATA_DIR` are overridden: tests never send mail or touch `server/data`.
 
-**Known bugs** are written as the desired behavior in `server/src/known-bugs.test.ts` and `client/src/known-bugs.test.ts` with `it.fails`. They turn red when the bug is fixed; change them to `it` then. One is also reproduced in a real browser, in `tests/e2e/training.spec.ts` (`test.fail`).
+**Known bugs** are written as the desired behavior in `server/src/known-bugs.test.ts` and `client/src/known-bugs.test.ts` with `it.fails`. They turn red when the bug is fixed; change them to `it` then.
 
 CI runs everything on pull requests, and again on `main` before deploying.
 

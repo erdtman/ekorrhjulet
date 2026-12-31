@@ -61,13 +61,11 @@ test('history shows streaks and details of past days', async ({ page, server, si
   await expect(page.getByText('No activities this day')).toBeVisible();
 });
 
-// Known bug, see client/src/known-bugs.test.ts; confirmed here in a real browser.
 test('an exercise that could not be saved is not shown as done', async ({ page, signedIn }) => {
-  test.fail();
   await signedIn(page, 'Anna');
   await page.goto('/');
   await page.route('**/api/activities', (route) => route.abort());
   await home(page).exercise('Core').getByRole('checkbox').click();
   await expect(page.getByText('Something went wrong')).toBeVisible();
-  await expect(home(page).exercise('Core').getByRole('checkbox')).not.toBeChecked({ timeout: 1000 });
+  await expect(home(page).exercise('Core').getByRole('checkbox')).not.toBeChecked();
 });
