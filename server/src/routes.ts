@@ -37,6 +37,11 @@ function asyncHandler(handler: (req: Request, res: Response) => Promise<unknown>
 export function createRouter(repo: Repo): Router {
   const r = Router();
 
+  // Public: the deploy polls this to see that the new release is running.
+  r.get('/health', (_req, res) => {
+    res.json({ ok: true, release: config.release });
+  });
+
   // ---------- auth ----------
 
   r.post('/auth/request-otp', asyncHandler(async (req, res) => {
