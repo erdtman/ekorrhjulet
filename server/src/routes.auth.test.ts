@@ -38,7 +38,7 @@ describe('authorization', () => {
     ['delete', '/teams/:id/members/:userId'],
     ['post', '/invites/:token/accept'],
   ] as const;
-  const PUBLIC = ['post /auth/request-otp', 'post /auth/verify-otp', 'get /invites/:token'];
+  const PUBLIC = ['get /health', 'post /auth/request-otp', 'post /auth/verify-otp', 'get /invites/:token'];
 
   it.each(PROTECTED)('%s %s requires a session', async (method, path) => {
     const res = await request(t.app)[method](`/api${path.replace(/:\w+/g, 'x')}`).send({});

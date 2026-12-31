@@ -5,6 +5,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# One deploy at a time: they upload to the same folders, and each one waits for
+# its own release to come up. A running deploy is finished, never cut off.
+concurrency:
+  group: deploy
+
 jobs:
   test:
     uses: ./.github/workflows/test.yml
@@ -12,6 +17,10 @@ jobs:
   deploy:
     needs: test
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Unique per attempt, so that a re-run also has to prove it restarted.
+      RELEASE: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v4
 
@@ -27,7 +36,10 @@ jobs:
         run: npm run build -w client
 
       - name: Build server
-        run: npm run build -w server
+        run: |
+          npm run build -w server
+          mkdir restart
+          echo "$RELEASE" > restart/restart.txt
 
       - name: Upload site
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
@@ -62,3 +74,19 @@ jobs:
             **/*.db-shm
             **/src/**
             **/tsconfig.json
+
+      # Passenger restarts the app when tmp/restart.txt changes. The app reports
+      # the release in that file, which is uploaded last: a process that reports
+      # this release was started with everything above in place.
+      - name: Restart app
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_HOST }}
+          port: ${{ secrets.FTP_PORT }}
+          username: ${{ secrets.FTP_USER }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: restart/
+          server-dir: /ekorrhjulet-server/tmp/
+
+      - name: Check that the API runs this release
+        run: .github/scripts/check-api.sh https://ekorrhjulet.app "$RELEASE"
