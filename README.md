@@ -13,7 +13,6 @@ Companion PWA to [traningsschema.md](./traningsschema.md), based on [training-ap
 
 ```bash
 npm install
-npm run icons -w client   # generate PWA icons (once)
 npm run dev               # server on :3001, client on :5173 (proxied /api)
 ```
 
