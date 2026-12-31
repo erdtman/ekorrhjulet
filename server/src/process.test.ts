@@ -1,0 +1,70 @@
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { openDb } from './db.js';
+import { Repo } from './repo.js';
+import { otpFrom, parseDevMails } from './testing/harness.js';
+import { runScript, startServer, type ServerProcess } from './testing/process.js';
+
+/** The wiring in index.ts and seed-demo.ts, run as real processes on a real disk. */
+
+let dataDir: string;
+let server: ServerProcess | undefined;
+
+beforeEach(() => {
+  dataDir = mkdtempSync(join(tmpdir(), 'tt-proc-'));
+});
+afterEach(async () => {
+  await server?.stop();
+  server = undefined;
+  rmSync(dataDir, { recursive: true, force: true });
+});
+
+const post = (path: string, body: object, cookie = '') =>
+  fetch(`${server!.url}/api${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', cookie },
+    body: JSON.stringify(body),
+  });
+const get = (path: string, cookie: string) => fetch(`${server!.url}/api${path}`, { headers: { cookie } });
+
+describe('server process', () => {
+  it('boots, signs a user in, and keeps session, data and VAPID key across a restart', async () => {
+    server = await startServer({ DATA_DIR: dataDir });
+    const email = 'anna@example.com';
+    expect((await post('/auth/request-otp', { email })).status).toBe(200);
+    const res = await post('/auth/verify-otp', { email, code: otpFrom(parseDevMails(server.output()).at(-1)) });
+    expect(res.status).toBe(200);
+    const cookie = res.headers.get('set-cookie')!.split(';')[0];
+    expect((await post('/activities', { category: 'bal' }, cookie)).status).toBe(201);
+    const key = await (await get('/push/public-key', cookie)).json();
+    expect(key.key).toMatch(/^[\w-]{80,}$/);
+    expect(existsSync(join(dataDir, 'app.db'))).toBe(true);
+
+    await server.stop();
+    server = await startServer({ DATA_DIR: dataDir });
+
+    const { stats } = await (await get('/stats', cookie)).json();
+    expect(stats.pct_week).toBeGreaterThan(0);
+    expect(await (await get('/push/public-key', cookie)).json()).toEqual(key);
+  }, 30_000);
+});
+
+describe('demo seeder', () => {
+  it('fills two weeks of history once, leaving today empty', async () => {
+    const seed = () => runScript('src/seed-demo.ts', ['demo@example.com'], { DATA_DIR: dataDir });
+    const first = await seed();
+    expect(first.code, first.output).toBe(0);
+    expect(first.output).toContain('created user demo@example.com');
+    const second = await seed();
+    expect(second.output).not.toContain('created user');
+
+    const db = openDb(join(dataDir, 'app.db'));
+    const repo = new Repo(db);
+    const counts = repo.dayCounts(repo.findUserByEmail('demo@example.com')!.id);
+    db.close();
+    // Seeding again only retries the one deliberately missed day, which stays empty.
+    expect([...counts.values()]).toEqual([4, 4, 3, 4, 4, 4, 4, 4, 2, 4, 4, 4, 3]);
+  }, 30_000);
+});
