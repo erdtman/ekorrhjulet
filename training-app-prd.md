@@ -21,6 +21,7 @@ A companion web app to the calisthenics schedule. Mobile-first, installable to t
 ## 3. Non-functional
 
 - **PWA**: standalone, mobile-first, "Add to Home Screen".
+- **Updates**: a new release reaches open and installed copies by itself, without the user closing the app, and never interrupts something being typed.
 - **Timezone**: a "day" is bounded by the user's local tz; store UTC + tz; compute days/streaks/reminders in local time.
 - **Localization**: full UI translation, Swedish + English (§7).
 - **Week**: Monday-start (ISO) weeks for everyone (§7).
