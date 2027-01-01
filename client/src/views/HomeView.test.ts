@@ -122,6 +122,17 @@ describe('checking off', () => {
     expect(boxes()[0].element.checked).toBe(false);
   });
 
+  it('keeps a logged exercise checked when only the streak refresh fails', async () => {
+    const { api, boxes } = await home({
+      'GET /today': today(['tryck', 'bal', 'ben']),
+      [LOG]: { activity: {}, ...today(['tryck', 'bal', 'ben', 'drag']) },
+    });
+    api.set('GET /stats', fail(500));
+    await boxes()[3].setValue(true);
+    await flushPromises();
+    expect(boxes()[3].element.checked).toBe(true);
+  });
+
   it('takes no other exercise while one is saving, rather than dropping it', async () => {
     const reply = deferred<object>();
     const { boxes } = await home({ 'GET /today': today([], { yesterday: yesterday() }), [LOG]: () => reply.promise });

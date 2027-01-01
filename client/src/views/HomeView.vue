@@ -28,15 +28,17 @@ async function checkOff(item: TodayItem, event: Event, date?: string) {
   busy.value = true;
   error.value = '';
   try {
-    const { activity: _logged, ...payload } = await api.logActivity(item.category, date);
+    const { activity: _logged, ...payload } = await api.logActivity(item.category, date).catch((e) => {
+      // The browser ticked the box by itself; Vue sees no change to undo.
+      (event.target as HTMLInputElement).checked = false;
+      throw e;
+    });
     today.value = payload;
     if ((date ? payload.yesterday : payload.items).every((i) => i.done)) {
       const s = await api.stats();
       streak.value = s.stats.current_streak;
     }
   } catch {
-    // The browser ticked the box by itself; Vue sees no change to undo.
-    (event.target as HTMLInputElement).checked = false;
     error.value = t('common.error');
     await load();
   } finally {
