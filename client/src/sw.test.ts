@@ -35,6 +35,12 @@ it('precaches the injected app shell', () => {
   expect(precacheAndRoute).toHaveBeenCalledExactlyOnceWith([{ url: 'index.html', revision: '1' }]);
 });
 
+it('takes over from the previous release without waiting for the app to be closed', async () => {
+  expect(skipWaiting).not.toHaveBeenCalled();
+  await dispatch('install', {});
+  expect(skipWaiting).toHaveBeenCalledOnce();
+});
+
 describe('push', () => {
   const push = (data: object | null) => dispatch('push', { data });
 
@@ -80,11 +86,4 @@ describe('notificationclick', () => {
     await click();
     expect(openWindow.mock.calls).toEqual([['/#/teams'], ['/']]);
   });
-});
-
-it('activates a waiting update only when asked', async () => {
-  await dispatch('message', { data: 'something else' });
-  expect(skipWaiting).not.toHaveBeenCalled();
-  await dispatch('message', { data: 'SKIP_WAITING' });
-  expect(skipWaiting).toHaveBeenCalledOnce();
 });

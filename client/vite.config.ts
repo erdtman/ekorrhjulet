@@ -9,8 +9,7 @@ export default defineConfig({
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.ts',
-      registerType: 'autoUpdate',
-      injectRegister: 'auto',
+      injectRegister: false, // src/updates.ts does it
       manifest: {
         name: 'Training Tracker',
         short_name: 'Training',

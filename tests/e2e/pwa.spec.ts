@@ -1,3 +1,9 @@
+import { once } from 'node:events';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createApp } from '../../server/src/app.js';
 import { expect, test } from './fixtures.js';
 
 test('is installable: manifest and icons are served', async ({ page, request }) => {
@@ -57,5 +63,71 @@ test.describe('service worker', () => {
       data: JSON.stringify({ title: '2 exercises left today', body: 'Plank · Squats', url: '/' }),
     });
     await expect.poll(() => worker.evaluate(() => (globalThis as any).shown)).toEqual([['2 exercises left today', 'Plank · Squats']]);
+  });
+
+  test.describe('a new release', () => {
+    let url: string;
+    let deploy: () => void;
+    let cleanUp: () => void;
+
+    test.beforeEach(async ({ server, page }) => {
+      const dist = mkdtempSync(join(tmpdir(), 'tt-dist-'));
+      cpSync('client/dist', dist, { recursive: true });
+      const http = createApp(server.repo, { clientDist: dist }).listen(0, '127.0.0.1');
+      await once(http, 'listening');
+      url = `http://127.0.0.1:${(http.address() as AddressInfo).port}/`;
+      cleanUp = () => {
+        http.close();
+        http.closeAllConnections();
+        rmSync(dist, { recursive: true, force: true });
+      };
+
+      // What a build with other content gives: a new page, and a worker listing its new revision.
+      const edit = (file: string, from: RegExp, to: string) => {
+        const old = readFileSync(join(dist, file), 'utf8');
+        expect(old).toMatch(from);
+        writeFileSync(join(dist, file), old.replace(from, to));
+      };
+      deploy = () => {
+        edit('index.html', /<title>.*<\/title>/, '<title>New release</title>');
+        edit('sw.js', /"revision":"\w+","url":"index.html"/, '"revision":"new","url":"index.html"');
+      };
+
+      // Installed: from here on the app is served from the worker's cache.
+      await page.goto(url);
+      await page.evaluate(() => navigator.serviceWorker.ready);
+      await page.reload();
+      expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+      await expect(page).toHaveTitle('Training Tracker');
+    });
+
+    test.afterEach(() => cleanUp());
+
+    test('shows up when the app is opened', async ({ page }) => {
+      deploy();
+      // Nothing may look at the page before it reloads itself: to the browser, that is the user touching it.
+      let loads = 0;
+      const reloaded = new Promise<void>((resolve) => page.on('load', () => ++loads === 2 && resolve()));
+      await page.reload();
+      await reloaded;
+      await expect(page).toHaveTitle('New release');
+    });
+
+    test('waits for what the user is typing when the app is brought back', async ({ page }) => {
+      await page.locator('#email').click();
+      await page.keyboard.type('anna@example.com');
+      deploy();
+      await page.evaluate(async () => {
+        const takenOver = new Promise((resolve) => navigator.serviceWorker.addEventListener('controllerchange', resolve));
+        document.dispatchEvent(new Event('visibilitychange')); // brought back from the background
+        await takenOver;
+      });
+      await expect(page.locator('#email')).toHaveValue('anna@example.com');
+      await expect(page).toHaveTitle('Training Tracker');
+
+      await page.evaluate(() => (location.hash = '#/join/some-invite'));
+      await expect(page).toHaveTitle('New release');
+      expect(new URL(page.url()).hash).toBe('#/join/some-invite');
+    });
   });
 });
