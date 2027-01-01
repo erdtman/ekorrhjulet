@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api, type Activity, type Exercise, type StatsPayload } from '../api';
 import Heatmap from '../components/Heatmap.vue';
-import { formatDate, formatTime } from '../dates';
+import { formatDate, formatTime, localDate } from '../dates';
 import { exerciseName, store } from '../store';
 
 const { t, locale } = useI18n();
@@ -41,6 +41,12 @@ function name(a: Activity): string {
 
 function category(a: Activity): string {
   return catalog.value.get(a.exercise_id)?.category ?? '';
+}
+
+/** When it was done; unknown for exercises checked off the day after. */
+function time(a: Activity): string {
+  const late = localDate(a.performed_at, store.user?.timezone) > a.performed_on;
+  return late ? t('history.addedLater') : formatTime(a.performed_at, locale.value);
 }
 
 onMounted(load);
@@ -108,7 +114,7 @@ onMounted(load);
             <div class="muted" v-if="category(a)">{{ t(`category.${category(a)}`) }}</div>
             <div v-if="a.note" class="muted">📝 {{ a.note }}</div>
           </div>
-          <div class="muted">{{ formatTime(a.performed_at, locale) }}</div>
+          <div class="muted">{{ time(a) }}</div>
         </div>
         <button class="secondary" style="margin-top: 14px" @click="dayDate = null">{{ t('common.close') }}</button>
       </div>

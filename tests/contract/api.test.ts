@@ -138,6 +138,12 @@ describe.sequential('client API against the real server', () => {
     expect((await client.dayActivities('2026-07-01')).activities).toEqual([after.activity]);
   });
 
+  it('logs a forgotten exercise for yesterday', async () => {
+    const { activity, yesterday } = await client.logActivity('ben', '2026-06-30');
+    expect(activity).toMatchObject({ ...ACTIVITY, performed_on: '2026-06-30' });
+    expect(yesterday.map((y) => y.done)).toEqual([true, true, true, false]);
+  });
+
   it('loads statistics', async () => {
     expect(await client.stats()).toMatchObject(STATS);
   });

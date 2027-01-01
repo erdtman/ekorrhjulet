@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { store } from '../store';
 import { exercise, stats, today, user } from '../testing/fixtures';
 import { deferred, fail, mockApi } from '../testing/mock-api';
@@ -7,6 +7,10 @@ import { mountView } from '../testing/mount';
 import HomeView from './HomeView.vue';
 
 const LOG = 'POST /activities';
+
+/** Yesterday’s rows, with the given categories done. */
+const yesterday = (...done: string[]) =>
+  today().items.map(({ category }) => ({ category, exercise: exercise(category, 1), done: done.includes(category) }));
 
 async function home(routes: Record<string, unknown> = {}) {
   const api = mockApi({ 'GET /today': today(), 'GET /stats': stats(), ...routes });
@@ -111,6 +115,23 @@ describe('checking off', () => {
     expect(api.sent(LOG)).toHaveLength(1);
   });
 
+  it('unchecks an exercise that could not be logged', async () => {
+    const { boxes } = await home({ [LOG]: fail(500) });
+    await boxes()[0].setValue(true);
+    await flushPromises();
+    expect(boxes()[0].element.checked).toBe(false);
+  });
+
+  it('takes no other exercise while one is saving, rather than dropping it', async () => {
+    const reply = deferred<object>();
+    const { boxes } = await home({ 'GET /today': today([], { yesterday: yesterday() }), [LOG]: () => reply.promise });
+    await boxes()[0].setValue(true);
+    expect(boxes().every((b) => b.element.disabled)).toBe(true);
+    reply.resolve({ activity: {}, ...today(['tryck'], { yesterday: yesterday() }) });
+    await flushPromises();
+    expect(boxes().map((b) => b.element.disabled)).toEqual([true, false, false, false]);
+  });
+
   it('reloads the day after a failure, e.g. when already logged on another device', async () => {
     const { api, wrapper, boxes, done } = await home({ [LOG]: fail(409, 'already_done') });
     api.set('GET /today', today(['tryck', 'ben']));
@@ -118,5 +139,48 @@ describe('checking off', () => {
     await flushPromises();
     expect(wrapper.find('.error').text()).toContain('Something went wrong');
     expect(done()).toEqual([true, false, true, false]);
+  });
+});
+
+describe('yesterday', () => {
+  async function homeWithYesterday(done: string[], routes: Record<string, unknown> = {}) {
+    const view = await home({ 'GET /today': today([], { yesterday: yesterday(...done) }), ...routes });
+    return { ...view, past: () => view.wrapper.findAll<HTMLInputElement>('.yesterday-card input') };
+  }
+
+  it('locks what is done and logs what was forgotten under yesterday’s date', async () => {
+    const { api, past, done } = await homeWithYesterday(['tryck'], {
+      [LOG]: { activity: {}, ...today([], { yesterday: yesterday('tryck', 'ben') }) },
+    });
+    expect(past().map((b) => b.element.disabled)).toEqual([true, false, false, false]);
+    await past()[2].setValue(true);
+    await flushPromises();
+    expect(api.sent(LOG)).toEqual([{ category: 'ben', performed_on: '2026-06-30' }]);
+    expect(past().map((b) => b.element.checked)).toEqual([true, false, true, false]);
+    expect(done()).toEqual([false, false, false, false]);
+    expect(api.sent('GET /stats')).toHaveLength(1); // streak can't change yet
+  });
+
+  it('refreshes the streak when yesterday is completed', async () => {
+    const { api, past, text } = await homeWithYesterday(['tryck', 'bal', 'ben'], {
+      [LOG]: { activity: {}, ...today([], { yesterday: yesterday('tryck', 'bal', 'ben', 'drag') }) },
+    });
+    api.set('GET /stats', stats({ current_streak: 7 }));
+    await past()[3].setValue(true);
+    await flushPromises();
+    expect(text()).toContain('🔥 7 days');
+    expect(text()).not.toContain('All four done'); // that's about today
+  });
+
+  it('starts scrolled past yesterday, which opens when scrolled to', async () => {
+    // jsdom has no layout: pretend today starts 300px down.
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(300);
+    const { wrapper } = await homeWithYesterday([]);
+    const days = wrapper.find('.days');
+    expect(days.element.scrollTop).toBe(206); // leaves a bit of yesterday showing
+    expect(days.classes('resting')).toBe(true);
+    days.element.scrollTop = 0;
+    await days.trigger('scroll');
+    expect(days.classes('resting')).toBe(false);
   });
 });
