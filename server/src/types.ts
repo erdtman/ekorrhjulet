@@ -25,12 +25,12 @@ export interface User {
   created_at: string;
 }
 
-/** One checked-off exercise. Append-only (no edit/delete/back-date). */
+/** One checked-off exercise. Append-only (no edit/delete); may be logged the day after. */
 export interface Activity {
   id: string;
   user_id: string;
   performed_on: string; // local date YYYY-MM-DD
-  performed_at: string; // UTC ISO
+  performed_at: string; // UTC ISO, when it was checked off: a day after performed_on if logged late
   exercise_id: string;
   note: string | null;
 }

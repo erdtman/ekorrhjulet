@@ -2,7 +2,7 @@
 
 Companion PWA to [traningsschema.md](./traningsschema.md), based on [training-app-prd.md](./training-app-prd.md): runs the calisthenics rotation and prescribes **four exercises per day (one per category: Tryck, Bål, Ben, Drag)** that you check off individually, shows a GitHub-style heatmap with streaks and percentages, and shares it all in teams. Swedish + English.
 
-> Note: this deviates from PRD v0.13, which packaged exercises into two passes per day — the model is now four individually checkable exercises per day.
+> Note: this deviates from PRD v0.13, which packaged exercises into two passes per day — the model is now four individually checkable exercises per day. Unlike in the PRD, exercises forgotten yesterday can still be checked off: scroll up on the home page. Older days are closed, and nothing can be edited or deleted.
 
 ## Stack
 
@@ -42,7 +42,7 @@ The first e2e run needs a browser: `npx playwright install chromium`.
 
 Tests read login codes and invite links from the emails the server prints when SMTP is not configured, so there are no test-only hooks in the app. Environment variables such as `SMTP_*` and `DATA_DIR` are overridden: tests never send mail or touch `server/data`.
 
-**Known bugs** are written as the desired behavior in `server/src/known-bugs.test.ts` and `client/src/known-bugs.test.ts` with `it.fails`. They turn red when the bug is fixed; change them to `it` then. One is also reproduced in a real browser, in `tests/e2e/training.spec.ts` (`test.fail`).
+**Known bugs** are written as the desired behavior in `server/src/known-bugs.test.ts` and `client/src/known-bugs.test.ts` with `it.fails`. They turn red when the bug is fixed; change them to `it` then.
 
 CI runs everything on pull requests, and again on `main` before deploying.
 

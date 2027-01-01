@@ -54,6 +54,11 @@ describe('GET /today', () => {
     expect(ids(body.items)).toEqual([pool('tryck')[1].id, pool('bal')[1].id, pool('ben')[0].id, pool('drag')[0].id]);
   });
 
+  it('shows yesterday as missed to someone who joined then but logged nothing', async () => {
+    advance(DAY);
+    expect((await today()).yesterday.map((y: any) => [y.exercise.id, y.done])).toEqual(poolIds(0).map((id) => [id, false]));
+  });
+
   it('shows yesterday as missed after a gap', async () => {
     logDay(t.repo, anna.user.id, '2026-06-20');
     const body = await today();
@@ -77,8 +82,8 @@ describe('POST /activities', () => {
     expect(res.body.items[2]).toMatchObject({ category: 'ben', done: true, exercise: { id: pool('ben')[0].id } });
   });
 
-  it('ignores client-supplied exercise and date: no swapping or back-dating', async () => {
-    const res = await log('ben', { exercise_id: 'ben-step-ups', performed_on: '2020-01-01', performed_at: '2020-01-01T00:00:00Z' });
+  it('ignores client-supplied exercise and time: no swapping', async () => {
+    const res = await log('ben', { exercise_id: 'ben-step-ups', performed_at: '2020-01-01T00:00:00Z' });
     expect(res.body.activity).toMatchObject({ exercise_id: pool('ben')[0].id, performed_on: '2026-07-01' });
   });
 
@@ -122,6 +127,64 @@ describe('POST /activities', () => {
     await anna.delete(`/api/activities/${id}`).expect(404);
     await anna.put(`/api/activities/${id}`).send({ note: 'x' }).expect(404);
     await anna.patch(`/api/activities/${id}`).send({ note: 'x' }).expect(404);
+  });
+});
+
+describe('POST /activities for yesterday', () => {
+  const YESTERDAY = { performed_on: '2026-07-01' };
+  const tryck = pool('tryck');
+
+  beforeEach(() => setNow('2026-07-02T10:00:00Z')); // the day after Anna joined
+
+  it('logs the exercise that was due then, and moves today on to the next', async () => {
+    const { body } = await log('tryck', YESTERDAY).expect(201);
+    expect(body.activity).toMatchObject({
+      performed_on: '2026-07-01', performed_at: '2026-07-02T10:00:00.000Z', exercise_id: tryck[0].id,
+    });
+    expect(body.yesterday[0]).toMatchObject({ done: true, exercise: { id: tryck[0].id } });
+    expect(body.items[0]).toMatchObject({ done: false, exercise: { id: tryck[1].id } });
+    expect(body.done_count).toBe(0);
+  });
+
+  it('leaves the rotation alone when today’s is already done', async () => {
+    const before = (await log('tryck').expect(201)).body;
+    const after = (await log('tryck', YESTERDAY).expect(201)).body;
+    expect(after.activity.exercise_id).toBe(before.yesterday[0].exercise.id); // what the card showed
+    expect(after.items).toEqual(before.items);
+    expect(after.tomorrow).toEqual(before.tomorrow);
+  });
+
+  it('mends the streak once yesterday is complete', async () => {
+    logDay(t.repo, anna.user.id, '2026-06-30');
+    const streak = async () => (await anna.get('/api/stats')).body.stats.current_streak;
+    for (const c of CATEGORIES) {
+      expect(await streak()).toBe(0);
+      await log(c, YESTERDAY).expect(201);
+    }
+    expect(await streak()).toBe(2);
+  });
+
+  it('allows each category once, separately from today', async () => {
+    await log('bal', YESTERDAY).expect(201);
+    await log('bal', YESTERDAY).expect(409, { error: 'already_done' });
+    await log('bal', { performed_on: '2026-07-02' }).expect(201);
+    expect(t.repo.dayCounts(anna.user.id)).toEqual(new Map([['2026-07-01', 1], ['2026-07-02', 1]]));
+  });
+
+  it('goes by the user’s local day', async () => {
+    setNow('2026-07-02T22:30:00Z'); // 00:30 on the 3rd in Stockholm
+    await log('bal', YESTERDAY).expect(400, { error: 'invalid_date' });
+    await log('bal', { performed_on: '2026-07-02' }).expect(201);
+  });
+
+  it.each(['2026-06-30', '2026-07-03', 'yesterday', '', 'toString', 1, ['2026-07-01']])('rejects %j', async (performed_on) => {
+    logDay(t.repo, anna.user.id, '2026-06-29');
+    await log('bal', { performed_on }).expect(400, { error: 'invalid_date' });
+  });
+
+  it('is not open to someone who joined today', async () => {
+    const bo = await t.login('bo@example.com');
+    await bo.post('/api/activities').send({ category: 'bal', ...YESTERDAY }).expect(400, { error: 'invalid_date' });
   });
 });
 

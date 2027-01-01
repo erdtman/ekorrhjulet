@@ -13,12 +13,12 @@ import { config } from './config.js';
 import { sendInviteEmail } from './mailer.js';
 import { vapidPublicKey } from './push.js';
 import type { Repo } from './repo.js';
-import { exerciseAfter, todayPlan } from './rotation.js';
+import { exerciseAfter, todayPlan, type TodayItem } from './rotation.js';
 import { computeStats } from './stats.js';
 import { fullTeamStreak, teamHeatmap, teamLeaderboard, teamPercentage, teamStream } from './teamstats.js';
 import { addDays, isValidTimezone, localDate, startOfIsoWeek, startOfMonth } from './time.js';
 import { CATEGORIES, DAILY_TARGET } from './types.js';
-import type { Category } from './types.js';
+import type { Category, User } from './types.js';
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -150,20 +150,20 @@ export function createRouter(repo: Repo): Router {
 
   // ---------- rotation & activities ----------
 
-  function todayPayload(userId: string, timezone: string) {
+  function todayPayload({ id: userId, timezone, created_at }: User) {
     const today = localDate(new Date(), timezone);
     const history = repo.activitiesNewestFirst(userId);
     const doneToday = repo.activitiesOnDay(userId, today).map((a) => a.exercise_id);
     const excluded = new Set(repo.getExclusions(userId));
     const items = todayPlan(history, doneToday, excluded);
 
-    // Yesterday for context: what was completed, or — for skipped categories —
-    // the exercise that was due and carried over to today. Hidden (empty) for
-    // users with no history before today.
+    // Yesterday, where forgotten exercises can still be checked off: what was
+    // completed, or — for skipped categories — the exercise that was due and
+    // carried over to today. Hidden (empty) for users who started today.
     const yesterdayDate = addDays(today, -1);
     const first = repo.firstActivityDate(userId);
-    let yesterday: { category: string; exercise: unknown; done: boolean }[] = [];
-    if (first && first < today) {
+    let yesterday: TodayItem[] = [];
+    if (localDate(new Date(created_at), timezone) < today || (first && first < today)) {
       const doneYesterday = new Map(
         repo
           .activitiesOnDay(userId, yesterdayDate)
@@ -191,7 +191,7 @@ export function createRouter(repo: Repo): Router {
   }
 
   r.get('/today', requireAuth, (req, res) => {
-    res.json(todayPayload(req.user!.id, req.user!.timezone));
+    res.json(todayPayload(req.user!));
   });
 
   r.post('/activities', requireAuth, (req, res) => {
@@ -200,19 +200,25 @@ export function createRouter(repo: Repo): Router {
     if (!CATEGORIES.includes(category)) return res.status(400).json({ error: 'invalid_category' });
     const note = typeof req.body?.note === 'string' && req.body.note.trim() ? req.body.note.trim().slice(0, 500) : null;
 
-    const payload = todayPayload(user.id, user.timezone);
-    const item = payload.items.find((i) => i.category === category)!;
+    // Today unless told otherwise; the only other day still open is yesterday.
+    const payload = todayPayload(user);
+    const performedOn = req.body?.performed_on ?? payload.today;
+    const items =
+      performedOn === payload.today ? payload.items
+      : performedOn === addDays(payload.today, -1) ? payload.yesterday
+      : [];
+    const item = items.find((i) => i.category === category);
+    if (!item) return res.status(400).json({ error: 'invalid_date' });
     if (item.done) return res.status(409).json({ error: 'already_done' });
 
-    const performedAt = new Date();
     const activity = repo.insertActivity({
       user_id: user.id,
-      performed_on: localDate(performedAt, user.timezone),
-      performed_at: performedAt.toISOString(),
+      performed_on: performedOn,
+      performed_at: new Date().toISOString(),
       exercise_id: item.exercise.id,
       note,
     });
-    res.status(201).json({ activity, ...todayPayload(user.id, user.timezone) });
+    res.status(201).json({ activity, ...todayPayload(user) });
   });
 
   r.get('/activities/day/:date', requireAuth, (req, res) => {

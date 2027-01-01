@@ -137,6 +137,16 @@ describe('teamStream', () => {
     ]);
   });
 
+  it('badges an exercise logged the day after for completing the day it belongs to', () => {
+    logDay(repo, bo.id, '2026-07-06', 3);
+    logDay(repo, bo.id, '2026-07-07', 1);
+    repo.insertActivity({
+      user_id: bo.id, performed_on: '2026-07-06', performed_at: '2026-07-07T07:00:00.000Z', exercise_id: 'drag-x', note: null,
+    });
+    const logged = teamStream(repo, team.id).filter((i) => i.type === 'activity');
+    expect(logged.map((i) => [i.at.slice(5, 13), i.completed_day]).slice(0, 2)).toEqual([['07-07T07', true], ['07-07T06', false]]);
+  });
+
   it('marks streak milestones only on the day they are reached', () => {
     logRange(anna, '2026-07-01', '2026-07-08');
     const milestones = teamStream(repo, team.id).filter((i) => i.milestone_streak);

@@ -42,6 +42,40 @@ test('the plan continues from earlier days', async ({ page, server, signedIn }) 
   await expect(yesterday.locator('.missed')).toHaveText(['Glute bridge', 'Table rows']);
 });
 
+test('a forgotten exercise can be added by scrolling up to yesterday', async ({ page, server, signedIn }) => {
+  const anna = await signedIn(page, 'Anna');
+  logDay(server.repo, anna.id, addDays(TODAY(), -2), 4, 0);
+  logDay(server.repo, anna.id, addDays(TODAY(), -1), 3, 1); // all but pull
+  await page.goto('/');
+  const { today, yesterday, exercise } = home(page);
+  await expect(exercise('Pull')).toContainText('Table rows'); // carried over
+  const box = yesterday.locator('.exercise-row').filter({ hasText: 'Table rows' }).getByRole('checkbox');
+  const tap = async () => {
+    const { x, y, width, height } = (await box.boundingBox())!;
+    await page.touchscreen.tap(x + width / 2, y + height / 2); // where it is, without scrolling to it
+  };
+
+  // While only peeking in from above, it doesn't react to a stray tap.
+  await expect(yesterday.getByText('Yesterday')).not.toBeInViewport();
+  await expect(today).toBeInViewport({ ratio: 1 });
+  await tap();
+  await expect(box).not.toBeChecked();
+
+  await today.hover();
+  await page.mouse.wheel(0, -300);
+  await expect(yesterday).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.days')).not.toHaveClass(/resting/);
+  await tap();
+  await expect(yesterday.getByRole('checkbox', { checked: true })).toHaveCount(4);
+  await expect(page.getByText('🔥 2 days')).toBeVisible();
+  await expect(today.locator('.dot.done')).toHaveCount(0);
+  await expect(exercise('Pull')).not.toContainText('Table rows'); // today moved on
+
+  await page.reload();
+  await expect(page.getByText('🔥 2 days')).toBeVisible();
+  await expect(yesterday.getByRole('checkbox', { checked: true })).toHaveCount(4);
+});
+
 test('history shows streaks and details of past days', async ({ page, server, signedIn }) => {
   const anna = await signedIn(page, 'Anna');
   for (let i = 1; i <= 5; i++) logDay(server.repo, anna.id, addDays(TODAY(), -i), 4, 5 - i);
@@ -61,13 +95,11 @@ test('history shows streaks and details of past days', async ({ page, server, si
   await expect(page.getByText('No activities this day')).toBeVisible();
 });
 
-// Known bug, see client/src/known-bugs.test.ts; confirmed here in a real browser.
 test('an exercise that could not be saved is not shown as done', async ({ page, signedIn }) => {
-  test.fail();
   await signedIn(page, 'Anna');
   await page.goto('/');
   await page.route('**/api/activities', (route) => route.abort());
   await home(page).exercise('Core').getByRole('checkbox').click();
   await expect(page.getByText('Something went wrong')).toBeVisible();
-  await expect(home(page).exercise('Core').getByRole('checkbox')).not.toBeChecked({ timeout: 1000 });
+  await expect(home(page).exercise('Core').getByRole('checkbox')).not.toBeChecked();
 });
