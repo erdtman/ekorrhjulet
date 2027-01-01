@@ -1,6 +1,6 @@
 # Training Tracker — Product Requirements (v0.14)
 
-A companion web app to the calisthenics schedule. Mobile-first, installable to the home screen (PWA). It runs the schedule's rotation, tells you the specific exercises to do next (including in reminders), logs activities, shows a GitHub-style history with streaks and percentages, and shares all of that inside one or more teams — in Swedish or English.
+A companion web app to the calisthenics schedule. Mobile-first, installable to the home screen (PWA) or as an Android app. It runs the schedule's rotation, tells you the specific exercises to do next (including in reminders), logs activities, shows a GitHub-style history with streaks and percentages, and shares all of that inside one or more teams — in Swedish or English.
 
 ---
 
@@ -16,7 +16,8 @@ A companion web app to the calisthenics schedule. Mobile-first, installable to t
 - **Frontend**: Vue 3 + TypeScript, Vite, `vue-i18n`, installable PWA (vite-plugin-pwa / Workbox).
 - **Backend**: Node.js + TypeScript API. Required — teams, invites, OTP, rotation state, and push need shared server state.
 - **Datastore**: **SQLite** on the server (better-sqlite3 or libSQL) with a typed query layer (Drizzle / Kysely / Prisma). Single-node, simple deploy.
-- **Push**: Web Push (VAPID) via the service worker, mobile installed-PWA only (§10).
+- **Android app**: a shell around the deployed web app (Trusted Web Activity), with no features or code of its own. Everything is built in the web app.
+- **Push**: Web Push (VAPID) via the service worker, in the mobile installed PWA and the Android app (§10).
 
 ## 3. Non-functional
 
@@ -94,7 +95,7 @@ The app rotates exercises continuously and has **no concept of rest**. A rest da
 - **Two daily reminder times**, set at account creation, each toggleable, fired in local tz.
 - **Each reminder names the next not-done activity's exercises**, derived from the log at send time. Skip the morning one and the evening reminder points at the same activity.
 - **Day-level suppression**: a reminder fires only if **fewer than 2 activities** are done today. Once both are done, no more reminders that day — so you may get morning-but-not-evening, or neither if you'd already finished. *(Q)*
-- **Web Push** via the service worker, **mobile installed PWA only** (iOS 16.4+ / Android). No desktop. *(R)*
+- **Web Push** via the service worker, **mobile installed PWA** (iOS 16.4+ / Android) **and the Android app** only. No desktop. *(R)*
 - Requires notification permission; if denied, reminders don't fire.
 
 ## 11. Teams
@@ -116,7 +117,7 @@ The app rotates exercises continuously and has **no concept of rest**. A rest da
 
 ## 13. Out of scope (MVP) / later
 
-User-created/edited exercises; equipment; rep/set/target/load tracking; exercise swapping/deviation; data export; stream comments/reactions; public profiles; native apps; desktop/email reminders; more than two reminder slots; any notion of rest days or recovery scheduling; back-dating further than yesterday; editing or deleting activities; offline support / local sync (the app requires a connection in MVP).
+User-created/edited exercises; equipment; rep/set/target/load tracking; exercise swapping/deviation; data export; stream comments/reactions; public profiles; native app features; an iOS app; desktop/email reminders; more than two reminder slots; any notion of rest days or recovery scheduling; back-dating further than yesterday; editing or deleting activities; offline support / local sync (the app requires a connection in MVP).
 
 ## 14. Suggested MVP cut
 

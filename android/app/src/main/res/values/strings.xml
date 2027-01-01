@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same names as the web manifest in client/vite.config.ts. -->
+<resources>
+    <string name="app_name">Training Tracker</string>
+    <string name="launcher_name">Training</string>
+</resources>

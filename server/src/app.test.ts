@@ -25,6 +25,14 @@ describe('serving the built client', () => {
     }
   });
 
+  it('serves the Android app link file instead of the SPA shell', async () => {
+    mkdirSync(join(clientDist, '.well-known'));
+    writeFileSync(join(clientDist, '.well-known', 'assetlinks.json'), '[]');
+    const { app } = createTestApp({ clientDist });
+    const res = await request(app).get('/.well-known/assetlinks.json').expect(200, []);
+    expect(res.headers['content-type']).toContain('application/json');
+  });
+
   it('does not answer unknown API routes with the SPA shell', async () => {
     const { app } = createTestApp({ clientDist });
     expect((await request(app).get('/api/nope').expect(404)).text).not.toContain('SPA shell');
