@@ -5,6 +5,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# One deploy at a time: they upload to the same folders, and each one waits for
+# its own release to come up. A running deploy is finished, never cut off.
+concurrency:
+  group: deploy
+
 jobs:
   test:
     uses: ./.github/workflows/test.yml
@@ -12,10 +17,14 @@ jobs:
   deploy:
     needs: test
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Unique per attempt, so that a re-run also has to prove it restarted.
+      RELEASE: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -29,36 +38,19 @@ jobs:
       - name: Build server
         run: npm run build -w server
 
-      - name: Upload site
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_HOST }}
-          port: ${{ secrets.FTP_PORT }}
-          username: ${{ secrets.FTP_USER }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          local-dir: client/dist/
-          server-dir: /public_html/
+      - name: Install lftp
+        run: sudo apt-get update -q && sudo apt-get install -y -q lftp
 
-      - name: Upload server
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_HOST }}
-          port: ${{ secrets.FTP_PORT }}
-          username: ${{ secrets.FTP_USER }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          local-dir: server/
-          server-dir: /ekorrhjulet-server/
-          # Overrides the action's defaults, so the defaults are repeated here.
-          # data/ and *.db are excluded so the live SQLite database is neither
-          # uploaded nor deleted by the sync. node_modules is installed on the
-          # server, not shipped. src/ and tsconfig are not needed at runtime.
-          exclude: |
-            **/.git*
-            **/.git*/**
-            **/node_modules/**
-            **/data/**
-            **/*.db
-            **/*.db-wal
-            **/*.db-shm
-            **/src/**
-            **/tsconfig.json
+      # Passenger restarts the app when tmp/restart.txt changes. The app reports
+      # the release in that file, which is uploaded last: a process that reports
+      # this release was started with everything else in place.
+      - name: Upload and restart app
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_PORT: ${{ secrets.FTP_PORT }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: .github/scripts/upload.sh "$RELEASE"
+
+      - name: Check that the API runs this release
+        run: .github/scripts/check-api.sh https://ekorrhjulet.app "$RELEASE"

@@ -1,4 +1,4 @@
-# Training Tracker — Product Requirements (v0.13)
+# Training Tracker — Product Requirements (v0.14)
 
 A companion web app to the calisthenics schedule. Mobile-first, installable to the home screen (PWA). It runs the schedule's rotation, tells you the specific exercises to do next (including in reminders), logs activities, shows a GitHub-style history with streaks and percentages, and shares all of that inside one or more teams — in Swedish or English.
 
@@ -21,6 +21,7 @@ A companion web app to the calisthenics schedule. Mobile-first, installable to t
 ## 3. Non-functional
 
 - **PWA**: standalone, mobile-first, "Add to Home Screen".
+- **Updates**: a new release reaches open and installed copies by itself, without the user closing the app, and never interrupts something being typed.
 - **Timezone**: a "day" is bounded by the user's local tz; store UTC + tz; compute days/streaks/reminders in local time.
 - **Localization**: full UI translation, Swedish + English (§7).
 - **Week**: Monday-start (ISO) weeks for everyone (§7).
@@ -35,7 +36,7 @@ A companion web app to the calisthenics schedule. Mobile-first, installable to t
 - **Category**: Tryck / Bål / Ben / Drag.
 - **PassType**: `Tryck/bål` (covers Tryck + Bål) and `Ben/drag` (covers Ben + Drag); they alternate.
 - **Rotation position is *derived* from the activity log** (no stored pointer): the last completed exercise per category and the next pass-type are computed by replaying the log. Storing exercise_ids on each activity is what makes this possible — and preserves exercise-level history for later.
-- **Activity (Pass)**: id, user_id, performed_on (local date), performed_at, pass_type, **exercise_ids[]** (the two prescribed exercises completed — one per category of the pass-type), categories[] (derived), note (optional). No reps. **Append-only** (no edit/delete/back-date).
+- **Activity (Pass)**: id, user_id, performed_on (local date it counts for: the day it was logged, or the day before — §8), performed_at (when it was logged), pass_type, **exercise_ids[]** (the two prescribed exercises completed — one per category of the pass-type), categories[] (derived), note (optional). No reps. **Append-only** (no edit/delete).
 - **DayRollup** (derived): user_id + date → activity_count, day_state ∈ {full, half, missed, future}.
 - **Reminder**: user_id, slot (1|2), local_time, enabled (set at account creation).
 - **PushSubscription**: user_id, endpoint, keys, device, created_at.
@@ -68,7 +69,8 @@ Streaks/percentages derived per user; team metrics derived from member data.
 - Each category has an **ordered pool** of exercises. The rotation position is **derived from the activity log**, not stored: the last completed exercise per category and the next pass-type (alternating Tryck/bål ↔ Ben/drag) are computed by replaying the log (defaults when there's no history: first pass-type = Tryck/bål, first exercise of each pool).
 - **Next activity** = the next pass-type → for each of its two categories, the next exercise after the last completed one (wrapping at the pool's end). The app always knows the specific upcoming exercises.
 - **Logging** = check off the **current prescribed activity, now**. Recording its exercise_ids advances the derived rotation. (Choosing/swapping a different exercise is post-MVP.)
-- **No back-dating, no editing, no deleting** — the activity log is append-only.
+- **Forgotten yesterday**: what was missed yesterday (in the user's local time) can still be checked off today. Scroll up from today on the home page to reach yesterday; until scrolled to, it can't be checked off by accident. It logs what was prescribed yesterday, and today's prescription moves on unless it's already done. It counts for yesterday everywhere, so completing yesterday also restores the streak.
+- **No back-dating further than yesterday, no editing, no deleting** — the activity log is append-only.
 
 ### Definitions
 
@@ -82,7 +84,7 @@ The app rotates exercises continuously and has **no concept of rest**. A rest da
 
 ## 9. Personal activity & stats
 
-- **Heatmap** (GitHub-style): trailing year default, scrollable; tap a cell for that day's activities (with their exercises). Cell states: **full** (2), **half** (1), **missed** (0), **future/no-data**.
+- **Heatmap** (GitHub-style): trailing year default, scrollable; tap a cell for that day's activities (with their exercises, and the time or — if logged the day after — "added later"). Cell states: **full** (2), **half** (1), **missed** (0), **future/no-data**.
 - **Percentage** (week/month/year + past): `day_credit = min(activities, 2)/2`; `period_% = average(day_credit over days elapsed) × 100`.
 - **Streaks**: current; longest all-time / this year / this month. Consecutive days hitting 2 activities; below 2 resets.
 - **Category coverage** captured per activity (via the logged exercises), enabling a Tryck-vs-Drag balance view as a fast follow.
@@ -99,14 +101,14 @@ The app rotates exercises continuously and has **no concept of rest**. A rest da
 
 - Create a team (owner), **invite by email**, accept via OTP signup. **Multiple teams**; leave; owner removes members.
 - Members see each other's heatmaps and stats.
-- **Team views**: stream (feed + milestones + joins); team heatmap (intensity = share of active members with a completed day); streak leaderboard (1st, 2nd, … up to a **full-team streak**); team percentage (day_credit averaged across members and their membership days).
+- **Team views**: stream (feed + milestones + joins; the 10 latest entries only); team heatmap (intensity = share of active members with a completed day); streak leaderboard (1st, 2nd, … up to a **full-team streak**); team percentage (day_credit averaged across members and their membership days).
 - **Full-team streak** = consecutive days where every active member completed 2 activities; any miss breaks it. *(Threshold option later — §12-E.)*
 - **Membership math (F)**: per-user is source of truth; team derived; counts from join date forward; leavers drop from active denominators, past stays in history.
 - **Scope (G)**: activity is **global** across all the user's teams.
 
 ## 12. Decisions & remaining questions
 
-**Resolved:** A (activity-only logic), B (target 2), F, G (global), L, M, N, O, Q, R, plus half-day/percentage rules, **category recovered per activity**, and **rest not modeled at all** (a rest day reads as a non-completed day and breaks the streak — by design). **Rotation engine in MVP**, with its position **derived from the append-only activity log** (no stored pointer). **Logging is append-only**: check off the current activity only — no back-dating, editing, or deleting. **Reminders** name the next not-done activity and are suppressed once both activities are done that day. **No offline support in MVP** — the app requires a connection.
+**Resolved:** A (activity-only logic), B (target 2), F, G (global), L, M, N, O, Q, R, plus half-day/percentage rules, **category recovered per activity**, and **rest not modeled at all** (a rest day reads as a non-completed day and breaks the streak — by design). **Rotation engine in MVP**, with its position **derived from the append-only activity log** (no stored pointer). **Logging is append-only**: check off the current activity, or one forgotten yesterday — no back-dating further than that, editing, or deleting. **Reminders** name the next not-done activity and are suppressed once both activities are done that day. **No offline support in MVP** — the app requires a connection.
 
 **No open MVP questions.**
 
@@ -114,7 +116,7 @@ The app rotates exercises continuously and has **no concept of rest**. A rest da
 
 ## 13. Out of scope (MVP) / later
 
-User-created/edited exercises; equipment; rep/set/target/load tracking; exercise swapping/deviation; data export; stream comments/reactions; public profiles; native apps; desktop/email reminders; more than two reminder slots; any notion of rest days or recovery scheduling; back-dating, editing, or deleting activities; offline support / local sync (the app requires a connection in MVP).
+User-created/edited exercises; equipment; rep/set/target/load tracking; exercise swapping/deviation; data export; stream comments/reactions; public profiles; native apps; desktop/email reminders; more than two reminder slots; any notion of rest days or recovery scheduling; back-dating further than yesterday; editing or deleting activities; offline support / local sync (the app requires a connection in MVP).
 
 ## 14. Suggested MVP cut
 

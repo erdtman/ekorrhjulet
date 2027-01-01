@@ -70,7 +70,7 @@ describe('requesting a code', () => {
 });
 
 describe('verifying the code', () => {
-  it('needs six characters', async () => {
+  it('needs six digits', async () => {
     const { wrapper, button } = await atCodeStep();
     await wrapper.find('#code').setValue('12345');
     expect(button('Sign in').attributes('disabled')).toBeDefined();
@@ -127,6 +127,14 @@ describe('verifying the code', () => {
     await wrapper.find('a').trigger('click');
     await flushPromises();
     expect(api.sent(REQUEST)).toHaveLength(2);
-    expect(wrapper.find<HTMLInputElement>('#code').element.value).toBe('');
+    expect(wrapper.findAll<HTMLInputElement>('.otp input').map((box) => box.element.value)).toEqual(Array(6).fill(''));
+  });
+
+  it('can be submitted with Enter from any box', async () => {
+    const { api, wrapper } = await atCodeStep({ [VERIFY]: { user: user(), created: false } });
+    await wrapper.find('#code').setValue('123456');
+    await wrapper.findAll('.otp input')[5].trigger('keyup.enter');
+    await flushPromises();
+    expect(api.sent(VERIFY)).toMatchObject([{ code: '123456' }]);
   });
 });

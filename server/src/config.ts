@@ -1,9 +1,21 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
+/**
+ * The deploy uploads this file last, with the release's name in it, to make
+ * Passenger restart the app. There is none in development.
+ */
+export function readRelease(appDir: string): string | null {
+  const file = join(appDir, 'tmp', 'restart.txt');
+  return existsSync(file) ? readFileSync(file, 'utf8').trim() : null;
+}
+
 export const config = {
+  /** Read once at startup, so it names the release this process is running. */
+  release: readRelease(join(here, '..')),
   port: Number(process.env.PORT ?? 3001),
   dataDir: process.env.DATA_DIR ?? join(here, '..', 'data'),
   /** Public origin of the app, used in emails and push links. */

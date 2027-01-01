@@ -1,4 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { readRelease } from './config.js';
 
 /** config.ts reads the environment once at import, so each case re-imports it. */
 async function loadConfig(env: Record<string, string> = {}) {
@@ -51,5 +55,16 @@ describe('config', () => {
     expect(config.inviteTtlMs).toBe(14 * 86_400_000); // "valid for 14 days"
     expect(config.sessionIdleMs).toBe(7 * 86_400_000);
     expect(config.sessionAbsoluteMs).toBe(365 * 86_400_000);
+  });
+});
+
+describe('readRelease', () => {
+  it('reads the release the deploy wrote, and is null without one', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tt-release-'));
+    onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+    expect(readRelease(dir)).toBeNull();
+    mkdirSync(join(dir, 'tmp'));
+    writeFileSync(join(dir, 'tmp', 'restart.txt'), 'abc123-1-1\n');
+    expect(readRelease(dir)).toBe('abc123-1-1');
   });
 });

@@ -9,7 +9,7 @@ import { startServer } from '../../server/src/testing/process.js';
 
 interface Server {
   url: string;
-  /** Direct access to the live database, for history the UI cannot back-date. */
+  /** Direct access to the live database, for history older than the UI can add. */
   repo: Repo;
   /** Waits for the newest email to an address matching `pattern`; returns its first group. */
   mail(to: string, pattern: RegExp): Promise<string>;
@@ -110,6 +110,13 @@ export async function checkOff(page: Page, category: string) {
   await row.getByRole('checkbox').click();
   await saved;
   await expect(row).toHaveClass(/done/);
+}
+
+/** Types a login code the way a person does: into the first box and onwards, then Enter. */
+export async function enterCode(page: Page, code: string) {
+  await page.locator('#code').click();
+  await page.keyboard.type(code);
+  await page.keyboard.press('Enter');
 }
 
 export const navigate = (page: Page, tab: 'Today' | 'History' | 'Teams' | 'Settings') =>

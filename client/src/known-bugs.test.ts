@@ -1,13 +1,11 @@
 import { flushPromises } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { store } from './store';
-import { catalog, stats, team, today, user } from './testing/fixtures';
+import { catalog, stats, team, user } from './testing/fixtures';
 import { deferred, fail, mockApi, offline } from './testing/mock-api';
 import { mountView } from './testing/mount';
 import HistoryView from './views/HistoryView.vue';
-import HomeView from './views/HomeView.vue';
 import LoginView from './views/LoginView.vue';
-import OnboardingView from './views/OnboardingView.vue';
 import SettingsView from './views/SettingsView.vue';
 import TeamDetailView from './views/TeamDetailView.vue';
 
@@ -22,62 +20,6 @@ beforeEach(() => {
 });
 
 describe('known bugs', () => {
-  const LOG = 'POST /activities';
-
-  async function home(log: unknown) {
-    const api = mockApi({ 'GET /today': today(), 'GET /stats': stats(), [LOG]: log });
-    const { wrapper } = await mountView(HomeView);
-    const boxes = () => wrapper.findAll<HTMLInputElement>('.today-card input');
-    return { api, boxes };
-  }
-
-  // The browser checks the box on click. Vue doesn't uncheck it, because
-  // item.done never changed: the user sees a done exercise that wasn't logged.
-  it.fails('unchecks an exercise that could not be logged', async () => {
-    const { boxes } = await home(fail(500));
-    await boxes()[0].setValue(true);
-    await flushPromises();
-    expect(boxes()[0].element.checked).toBe(false);
-  });
-
-  // Same symptom without any error: checkOff() returns early while another
-  // category is being saved, but only that one's checkbox is disabled.
-  it.fails('logs a second exercise checked while the first is still saving', async () => {
-    const first = deferred<object>();
-    const { api, boxes } = await home((body: { category: string }) =>
-      body.category === 'tryck' ? first.promise : { activity: {}, ...today(['tryck', 'bal']) },
-    );
-    await boxes()[0].setValue(true);
-    if (!boxes()[1].element.disabled) await boxes()[1].setValue(true);
-    first.resolve({ activity: {}, ...today(['tryck']) });
-    await flushPromises();
-    const shown = boxes().filter((b) => b.element.checked).length;
-    expect(shown).toBe(api.sent(LOG).length);
-  });
-
-  // login?redirect=/join/<token> is dropped for new users, who are exactly the
-  // people invites are for. They must find the email and open the link again.
-  it.fails('brings a new user back to their invite after onboarding', async () => {
-    const fresh = user({ onboarded: false, display_name: null });
-    mockApi({
-      'POST /auth/request-otp': { ok: true },
-      'POST /auth/verify-otp': { user: fresh, created: true },
-      'GET /catalog': { exercises: catalog },
-      'PUT /me': { user: user() },
-      'PUT /me/exercises': { user: user() },
-      'PUT /me/reminders': { user: user() },
-    });
-    const login = await mountView(LoginView, '/login?redirect=/join/tok');
-    await login.wrapper.find('#email').setValue('anna@example.com');
-    await login.click('Send code');
-    await login.wrapper.find('#code').setValue('123456');
-    await login.click('Sign in');
-    const onboarding = await mountView(OnboardingView, login.path());
-    await onboarding.wrapper.find('#name').setValue('Anna');
-    await onboarding.click('Get started');
-    expect(onboarding.path()).toBe('/join/tok');
-  });
-
   // The translation login.cooldown exists but nothing uses it.
   it.fails('explains why no new code is sent during the cooldown', async () => {
     const api = mockApi({ 'POST /auth/request-otp': { ok: true } });

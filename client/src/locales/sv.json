@@ -32,6 +32,7 @@
     "sendCode": "Skicka kod",
     "codeSentTo": "Vi har skickat en 6-siffrig kod till {email}.",
     "code": "Kod",
+    "codeDigit": "Siffra {n} av {total}",
     "verify": "Logga in",
     "resend": "Skicka ny kod",
     "invalidEmail": "Det där ser inte ut som en e-postadress.",
@@ -78,7 +79,8 @@
     "legendHalf": "1–3 klara",
     "legendMissed": "0 klara",
     "dayTitle": "Aktiviteter {date}",
-    "noActivities": "Inga aktiviteter den här dagen."
+    "noActivities": "Inga aktiviteter den här dagen.",
+    "addedLater": "Tillagd i efterhand"
   },
   "teams": {
     "title": "Lag",

@@ -62,6 +62,17 @@ describe('HistoryView', () => {
     expect(modal().exists()).toBe(false);
   });
 
+  it('shows no time for an exercise added the day after', async () => {
+    const late = activity('ben-1', '2026-06-30T22:30:00.000Z'); // 00:30 on 07-01 in Stockholm
+    const { openDay, modal } = await history({
+      'GET /activities/day/2026-06-30': { activities: [activity('bal-1', '2026-06-30T21:30:00.000Z'), late] },
+    });
+    await openDay(1);
+    const items = modal().findAll('.list-item').map((i) => i.text());
+    expect(items[0]).toMatch(/9:30\sPM/);
+    expect(items[1]).toMatch(/ben exercise 1.*Added later$/);
+  });
+
   it('says so when a day is empty, and closes on a backdrop click', async () => {
     const { wrapper, openDay, modal } = await history({ 'GET /activities/day/2026-07-01': { activities: [] } });
     await openDay(0);

@@ -37,7 +37,7 @@ export interface TodayItem {
 export interface TodayPayload {
   today: string;
   items: TodayItem[];
-  yesterday: { category: Exercise['category']; exercise: Exercise; done: boolean }[];
+  yesterday: TodayItem[];
   tomorrow: { category: Exercise['category']; exercise: Exercise }[];
   done_count: number;
   daily_target: number;
@@ -150,8 +150,9 @@ export const api = {
 
   catalog: () => request<{ exercises: Exercise[] }>('GET', '/catalog'),
   today: () => request<TodayPayload>('GET', '/today'),
-  logActivity: (category: Exercise['category']) =>
-    request<TodayPayload & { activity: Activity }>('POST', '/activities', { category }),
+  /** Logs for today, or for yesterday if given that date. */
+  logActivity: (category: Exercise['category'], performed_on?: string) =>
+    request<TodayPayload & { activity: Activity }>('POST', '/activities', { category, performed_on }),
   dayActivities: (date: string) => request<{ activities: Activity[] }>('GET', `/activities/day/${date}`),
   stats: () => request<StatsPayload>('GET', '/stats'),
 

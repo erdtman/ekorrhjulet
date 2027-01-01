@@ -6,6 +6,10 @@ declare let self: ServiceWorkerGlobalScope;
 // App-shell precache (the app itself requires a connection — no offline API).
 precacheAndRoute(self.__WB_MANIFEST);
 
+// Take over from the previous release at once. Otherwise the browser waits until
+// every open copy of the app is closed, and reloading keeps showing the old one.
+self.addEventListener('install', () => void self.skipWaiting());
+
 self.addEventListener('push', (event) => {
   if (!event.data) return;
   let payload: { title?: string; body?: string; url?: string } = {};
@@ -36,8 +40,4 @@ self.addEventListener('notificationclick', (event) => {
       return self.clients.openWindow(url);
     }),
   );
-});
-
-self.addEventListener('message', (event) => {
-  if (event.data === 'SKIP_WAITING') self.skipWaiting();
 });

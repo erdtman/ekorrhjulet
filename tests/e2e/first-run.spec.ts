@@ -1,4 +1,4 @@
-import { expect, home, OTP, test, uniqueEmail } from './fixtures.js';
+import { enterCode, expect, home, OTP, test, uniqueEmail } from './fixtures.js';
 
 test('a new user signs in, onboards, and gets a plan', async ({ page, server }) => {
   const email = uniqueEmail('anna');
@@ -10,11 +10,9 @@ test('a new user signs in, onboards, and gets a plan', async ({ page, server }) 
   await expect(page.getByText(`We sent a 6-digit code to ${email}`)).toBeVisible();
 
   const code = await server.mail(email, OTP);
-  await page.getByLabel('Code').fill(code === '000000' ? '000001' : '000000');
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await enterCode(page, code === '000000' ? '000001' : '000000');
   await expect(page.getByText('Wrong code')).toBeVisible();
-  await page.getByLabel('Code').fill(code);
-  await page.getByLabel('Code').press('Enter');
+  await enterCode(page, code); // over the wrong one
 
   await expect(page.getByRole('heading', { name: 'Welcome!' })).toBeVisible();
   await expect(page.getByLabel('Timezone')).toHaveValue('Europe/Stockholm'); // detected
@@ -39,6 +37,37 @@ test('a new user signs in, onboards, and gets a plan', async ({ page, server }) 
   await expect(home(page).today).toBeVisible();
 });
 
+test('the login code can be typed, erased and pasted across its boxes', async ({ page, context, server }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const email = uniqueEmail('anna');
+  await page.goto('/');
+  await page.getByLabel('Email').fill(email);
+  await page.getByRole('button', { name: 'Send code' }).click();
+  const boxes = page.getByRole('group', { name: 'Code' }).getByRole('textbox');
+  const expectBoxes = async (digits: string[], focused: number) => {
+    await expect(boxes).toHaveCount(6);
+    for (const [i, digit] of digits.entries()) await expect(boxes.nth(i)).toHaveValue(digit);
+    await expect(boxes.nth(focused)).toBeFocused();
+  };
+
+  await page.getByText('Code', { exact: true }).click(); // the label leads to the first box
+  await page.keyboard.type('12x3');
+  await expectBoxes(['1', '2', '3', '', '', ''], 3);
+  await page.keyboard.press('Backspace');
+  await expectBoxes(['1', '2', '', '', '', ''], 2);
+  await page.keyboard.press('Backspace');
+  await expectBoxes(['1', '', '', '', '', ''], 1);
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeDisabled();
+
+  const code = await server.mail(email, OTP);
+  await page.evaluate((text) => navigator.clipboard.writeText(text), ` ${code}\n`);
+  await boxes.first().click();
+  await page.keyboard.press('ControlOrMeta+V');
+  await expectBoxes([...code], 5);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('heading', { name: 'Welcome!' })).toBeVisible();
+});
+
 test('signing out ends the session', async ({ page, signedIn }) => {
   await signedIn(page, 'Anna');
   await page.goto('/#/settings');
@@ -56,8 +85,7 @@ test.describe('in a Swedish browser', () => {
     await page.goto('/');
     await page.getByLabel('E-post').fill(email);
     await page.getByRole('button', { name: 'Skicka kod' }).click();
-    await page.getByLabel('Kod').fill(await server.mail(email, /Din engångskod för Training Tracker är: (\d{6})/));
-    await page.getByLabel('Kod').press('Enter');
+    await enterCode(page, await server.mail(email, /Din engångskod för Training Tracker är: (\d{6})/));
     await expect(page.locator('#loc')).toHaveValue('sv');
   });
 });
