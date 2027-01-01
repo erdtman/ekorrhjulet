@@ -55,7 +55,7 @@ npm start       # serves the API and the built client on :3001
 
 ## Deploying
 
-Every push to `main` runs the tests and then [deploys](.github/workflows/deploy.yml) to Inleed over FTP. The deploy ends by restarting the app (Passenger watches `tmp/restart.txt` in the app folder) and waiting for `GET /api/health` to report the new release. If that never happens the deploy fails; the reason is then in the app's log in the Inleed control panel.
+Every push to `main` runs the tests and then [deploys](.github/workflows/deploy.yml) to Inleed over FTP. It deletes each old file before uploading the new one, because the host's FTP server doesn't shorten a file it overwrites, and it touches nothing else there, such as the database. The deploy ends by restarting the app (Passenger watches `tmp/restart.txt` in the app folder) and waiting for `GET /api/health` to report the new release. If that never happens the deploy fails; the reason is then in the app's log in the Inleed control panel.
 
 The check covers that the server starts, not that it can send email. New or updated server dependencies still have to be installed on the host with NPM install in the control panel.
 
