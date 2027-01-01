@@ -106,7 +106,8 @@ export interface StreamItem {
   milestone_streak?: number;
 }
 
-export function teamStream(repo: Repo, teamId: string, limit = 50): StreamItem[] {
+/** The latest entries across the team, newest first. */
+export function teamStream(repo: Repo, teamId: string, limit = 10): StreamItem[] {
   const members = repo.activeMembers(teamId);
   const items: StreamItem[] = [];
   for (const m of members) {

@@ -149,18 +149,20 @@ describe('teamStream', () => {
 
   it('marks streak milestones only on the day they are reached', () => {
     logRange(anna, '2026-07-01', '2026-07-08');
-    const milestones = teamStream(repo, team.id).filter((i) => i.milestone_streak);
+    const milestones = teamStream(repo, team.id, 50).filter((i) => i.milestone_streak);
     expect(milestones.map((i) => [i.at.slice(0, 10), i.milestone_streak])).toEqual([
       ['2026-07-07', 7],
       ['2026-07-03', 3],
     ]);
   });
 
-  it('returns at most `limit` items', () => {
+  it('returns only the latest items across the team, 10 unless told otherwise', () => {
     logRange(anna, '2026-07-01', TODAY);
-    expect(teamStream(repo, team.id, 5)).toHaveLength(5);
-    logRange(bo, '2026-07-01', TODAY);
-    expect(teamStream(repo, team.id)).toHaveLength(50);
+    logRange(bo, '2026-07-05', TODAY);
+    const all = teamStream(repo, team.id, 1000);
+    expect(all).toHaveLength(66); // 40 + 24 activities + 2 joins
+    expect(teamStream(repo, team.id)).toEqual(all.slice(0, 10));
+    expect(teamStream(repo, team.id, 5)).toEqual(all.slice(0, 5));
   });
 
   it('leaves out members who left', () => {

@@ -99,7 +99,7 @@ The app rotates exercises continuously and has **no concept of rest**. A rest da
 
 - Create a team (owner), **invite by email**, accept via OTP signup. **Multiple teams**; leave; owner removes members.
 - Members see each other's heatmaps and stats.
-- **Team views**: stream (feed + milestones + joins); team heatmap (intensity = share of active members with a completed day); streak leaderboard (1st, 2nd, … up to a **full-team streak**); team percentage (day_credit averaged across members and their membership days).
+- **Team views**: stream (feed + milestones + joins; the 10 latest entries only); team heatmap (intensity = share of active members with a completed day); streak leaderboard (1st, 2nd, … up to a **full-team streak**); team percentage (day_credit averaged across members and their membership days).
 - **Full-team streak** = consecutive days where every active member completed 2 activities; any miss breaks it. *(Threshold option later — §12-E.)*
 - **Membership math (F)**: per-user is source of truth; team derived; counts from join date forward; leavers drop from active denominators, past stays in history.
 - **Scope (G)**: activity is **global** across all the user's teams.
