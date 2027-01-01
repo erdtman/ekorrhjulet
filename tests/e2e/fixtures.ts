@@ -112,5 +112,12 @@ export async function checkOff(page: Page, category: string) {
   await expect(row).toHaveClass(/done/);
 }
 
+/** Types a login code the way a person does: into the first box and onwards, then Enter. */
+export async function enterCode(page: Page, code: string) {
+  await page.locator('#code').click();
+  await page.keyboard.type(code);
+  await page.keyboard.press('Enter');
+}
+
 export const navigate = (page: Page, tab: 'Today' | 'History' | 'Teams' | 'Settings') =>
   page.getByRole('navigation').getByRole('link', { name: tab }).click();

@@ -32,6 +32,7 @@
     "sendCode": "Send code",
     "codeSentTo": "We sent a 6-digit code to {email}.",
     "code": "Code",
+    "codeDigit": "Digit {n} of {total}",
     "verify": "Sign in",
     "resend": "Send a new code",
     "invalidEmail": "That doesn't look like an email address.",

@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { api, ApiError } from '../api';
+import OtpInput from '../components/OtpInput.vue';
 import { store } from '../store';
 
 const { t, locale } = useI18n();
@@ -37,7 +38,7 @@ async function verify() {
   busy.value = true;
   try {
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const { user } = await api.verifyOtp(email.value.trim(), code.value.trim(), timezone, locale.value, navigator.userAgent.slice(0, 200));
+    const { user } = await api.verifyOtp(email.value.trim(), code.value, timezone, locale.value, navigator.userAgent.slice(0, 200));
     store.user = user;
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/';
     router.replace(user.onboarded ? redirect : { path: '/onboarding', query: { redirect: route.query.redirect } });
@@ -64,17 +65,9 @@ async function verify() {
       </template>
       <template v-else>
         <p class="muted">{{ t('login.codeSentTo', { email }) }}</p>
-        <label for="code">{{ t('login.code') }}</label>
-        <input
-          id="code"
-          v-model="code"
-          inputmode="numeric"
-          autocomplete="one-time-code"
-          maxlength="6"
-          pattern="[0-9]*"
-          @keyup.enter="verify"
-        />
-        <button :disabled="busy || code.trim().length !== 6" @click="verify">{{ t('login.verify') }}</button>
+        <label id="code-label" for="code">{{ t('login.code') }}</label>
+        <OtpInput id="code" v-model="code" aria-labelledby="code-label" @keyup.enter="verify" />
+        <button :disabled="busy || code.length !== 6" @click="verify">{{ t('login.verify') }}</button>
         <p style="text-align: center; margin-top: 12px">
           <a href="#" @click.prevent="sendCode">{{ t('login.resend') }}</a>
         </p>
