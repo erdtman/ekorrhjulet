@@ -2,7 +2,7 @@
 
 Companion PWA to [traningsschema.md](./traningsschema.md), based on [training-app-prd.md](./training-app-prd.md): runs the calisthenics rotation and prescribes **four exercises per day (one per category: Tryck, Bål, Ben, Drag)** that you check off individually, shows a GitHub-style heatmap with streaks and percentages, and shares it all in teams. Swedish + English.
 
-> Note: this deviates from PRD v0.13, which packaged exercises into two passes per day — the model is now four individually checkable exercises per day.
+> Note: this deviates from PRD v0.13, which packaged exercises into two passes per day — the model is now four individually checkable exercises per day. Unlike in the PRD, exercises forgotten yesterday can still be checked off: scroll up on the home page. Older days are closed, and nothing can be edited or deleted.
 
 ## Stack
 
@@ -52,6 +52,12 @@ CI runs everything on pull requests, and again on `main` before deploying.
 npm run build   # server -> server/dist, client -> client/dist
 npm start       # serves the API and the built client on :3001
 ```
+
+## Deploying
+
+Every push to `main` runs the tests and then [deploys](.github/workflows/deploy.yml) to Inleed over FTP. It deletes each old file before uploading the new one, because the host's FTP server doesn't shorten a file it overwrites, and it touches nothing else there, such as the database. The deploy ends by restarting the app (Passenger watches `tmp/restart.txt` in the app folder) and waiting for `GET /api/health` to report the new release. If that never happens the deploy fails; the reason is then in the app's log in the Inleed control panel.
+
+The check covers that the server starts, not that it can send email. New or updated server dependencies still have to be installed on the host with NPM install in the control panel.
 
 ## Environment
 

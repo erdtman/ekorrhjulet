@@ -9,7 +9,7 @@ import { startServer } from '../../server/src/testing/process.js';
 
 interface Server {
   url: string;
-  /** Direct access to the live database, for history the UI cannot back-date. */
+  /** Direct access to the live database, for history older than the UI can add. */
   repo: Repo;
   /** Waits for the newest email to an address matching `pattern`; returns its first group. */
   mail(to: string, pattern: RegExp): Promise<string>;

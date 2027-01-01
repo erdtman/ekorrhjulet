@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { config } from './config.js';
 import { createTestApp } from './testing/harness.js';
 
 let clientDist: string;
@@ -39,6 +40,13 @@ describe('serving the built client', () => {
     const { app } = createTestApp({ clientDist: join(clientDist, 'missing') });
     await request(app).get('/').expect(404);
     await request(app).get('/api/me').expect(401);
+  });
+});
+
+describe('health check', () => {
+  it('reports the running release without signing in', async () => {
+    vi.spyOn(config, 'release', 'get').mockReturnValue('abc123-1-1');
+    await request(createTestApp().app).get('/api/health').expect(200, { ok: true, release: 'abc123-1-1' });
   });
 });
 
