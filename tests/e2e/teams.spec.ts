@@ -1,4 +1,4 @@
-import { checkOff, expect, INVITE, navigate, OTP, test, uniqueEmail } from './fixtures.js';
+import { checkOff, enterCode, expect, INVITE, navigate, OTP, test, uniqueEmail } from './fixtures.js';
 
 test('two people train together: create, invite by email, join, compare, remove', async ({ page: anna, browser, contextOptions, server, signedIn }) => {
   await signedIn(anna, 'Anna');
@@ -23,8 +23,7 @@ test('two people train together: create, invite by email, join, compare, remove'
   await bo.getByRole('button', { name: 'Sign in' }).click();
   await bo.getByLabel('Email').fill(email);
   await bo.getByRole('button', { name: 'Send code' }).click();
-  await bo.getByLabel('Code').fill(await server.mail(email, OTP));
-  await bo.getByLabel('Code').press('Enter');
+  await enterCode(bo, await server.mail(email, OTP));
   await bo.getByLabel('Display name').fill('Bo');
   await bo.getByRole('button', { name: 'Get started' }).click();
   await bo.getByRole('button', { name: 'Join team' }).click();

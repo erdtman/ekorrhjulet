@@ -32,6 +32,7 @@
     "sendCode": "Skicka kod",
     "codeSentTo": "Vi har skickat en 6-siffrig kod till {email}.",
     "code": "Kod",
+    "codeDigit": "Siffra {n} av {total}",
     "verify": "Logga in",
     "resend": "Skicka ny kod",
     "invalidEmail": "Det där ser inte ut som en e-postadress.",
