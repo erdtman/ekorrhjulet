@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -21,6 +21,10 @@ afterEach(async () => {
   rmSync(dataDir, { recursive: true, force: true });
 });
 
+const readLog = () => {
+  const logs = join(dataDir, 'logs');
+  return readdirSync(logs).sort().map((name) => readFileSync(join(logs, name), 'utf8')).join('');
+};
 const post = (path: string, body: object, cookie = '') =>
   fetch(`${server!.url}/api${path}`, {
     method: 'POST',
@@ -56,6 +60,22 @@ describe('server process', () => {
     });
     expect((await post('/auth/request-otp', { email: 'anna@example.com' })).status).toBe(500);
     expect((await get('/me', '')).status).toBe(401);
+    expect(readLog()).toMatch(/ERROR Error: connect ECONNREFUSED 127\.0\.0\.1:9\n/);
+    expect(readLog()).toMatch(/INFO {2}POST \/api\/auth\/request-otp 500 \d+ ms\n/);
+  }, 30_000);
+
+  it('logs why it cannot start', async () => {
+    writeFileSync(join(dataDir, 'app.db'), 'this is not a database');
+    await expect(startServer({ DATA_DIR: dataDir })).rejects.toThrow('server did not start');
+    expect(readLog()).toMatch(/INFO {2}started release .*\n.*FATAL SqliteError: file is not a database\n/);
+  }, 30_000);
+
+  it('can be loaded with require(), which is how Passenger does it', async () => {
+    const { code, output } = await runScript('-e', ["require('./src/index.ts'); setTimeout(() => process.exit(), 50)"], {
+      DATA_DIR: dataDir, PORT: '0',
+    });
+    expect(code, output).toBe(0);
+    expect(readLog()).toContain('started release');
   }, 30_000);
 });
 

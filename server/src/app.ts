@@ -2,6 +2,7 @@ import express from 'express';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { sessionMiddleware } from './auth.js';
+import { requestLog } from './log.js';
 import type { Repo } from './repo.js';
 import { createRouter } from './routes.js';
 
@@ -14,6 +15,7 @@ export interface AppOptions {
 export function createApp(repo: Repo, { clientDist }: AppOptions = {}): express.Express {
   const app = express();
   app.disable('x-powered-by');
+  app.use('/api', requestLog); // first, to log refused requests too
   app.use(express.json({ limit: '64kb' }));
   app.use(sessionMiddleware(repo));
   app.use('/api', createRouter(repo));
@@ -25,6 +27,7 @@ export function createApp(repo: Repo, { clientDist }: AppOptions = {}): express.
   }
 
   app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    delete err?.body; // what the user sent, which a JSON syntax error carries along
     console.error(err);
     res.status(500).json({ error: 'internal' });
   });

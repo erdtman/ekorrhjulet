@@ -50,7 +50,13 @@ jobs:
           FTP_PORT: ${{ secrets.FTP_PORT }}
           FTP_USER: ${{ secrets.FTP_USER }}
           LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          LOG_TOKEN: ${{ secrets.LOG_TOKEN }}
         run: .github/scripts/upload.sh "$RELEASE"
 
       - name: Check that the API runs this release
         run: .github/scripts/check-api.sh https://ekorrhjulet.app "$RELEASE"
+
+      - name: Check that the log page works and is protected
+        env:
+          LOG_TOKEN: ${{ secrets.LOG_TOKEN }}
+        run: .github/scripts/check-logs.sh https://ekorrhjulet.app "$RELEASE"
