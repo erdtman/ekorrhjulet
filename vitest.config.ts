@@ -35,6 +35,14 @@ export default defineConfig({
           setupFiles: ['../../server/src/testing/env.ts'],
         },
       },
+      {
+        test: {
+          name: 'php',
+          root: 'tests/php',
+          environment: 'node',
+          include: ['**/*.test.ts'],
+        },
+      },
     ],
     coverage: {
       provider: 'v8',
@@ -46,6 +54,7 @@ export default defineConfig({
         // Entry points: covered by process.test.ts and the e2e suite, which run
         // them in processes that v8 coverage can't see.
         'server/src/index.ts',
+        'server/src/main.ts',
         'server/src/seed-demo.ts',
         'client/src/main.ts',
       ],

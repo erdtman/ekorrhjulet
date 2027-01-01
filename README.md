@@ -37,6 +37,7 @@ The first e2e run needs a browser: `npx playwright install chromium`.
 | Server API | `server/src/routes.*.test.ts`, `app.test.ts` | The whole Express app over HTTP, signed in through the real OTP flow |
 | Server process | `server/src/process.test.ts` | `index.ts` and the seeder as separate processes with a database on disk |
 | Client | `client/src/**/*.test.ts` | Every view and component with the real API module; only `fetch` is faked |
+| Log page | `tests/php/` | `php/logs.php` under PHP's own web server; skipped where PHP isn't installed, except in CI |
 | Contract | `tests/contract/` | The client's `api.ts` against the real server: catches the two drifting apart |
 | End-to-end | `tests/e2e/` | Built client and server, separate database per worker, mobile Chromium |
 
@@ -55,16 +56,44 @@ npm start       # serves the API and the built client on :3001
 
 ## Deploying
 
-Every push to `main` runs the tests and then [deploys](.github/workflows/deploy.yml) to Inleed over FTP. It deletes each old file before uploading the new one, because the host's FTP server doesn't shorten a file it overwrites, and it touches nothing else there, such as the database. The deploy ends by restarting the app (Passenger watches `tmp/restart.txt` in the app folder) and waiting for `GET /api/health` to report the new release. If that never happens the deploy fails; the reason is then in the app's log in the Inleed control panel.
+Every push to `main` runs the tests and then [deploys](.github/workflows/deploy.yml) to Inleed over FTP. It deletes each old file before uploading the new one, because the host's FTP server doesn't shorten a file it overwrites, and it touches nothing else there, such as the database. The deploy ends by restarting the app (Passenger watches `tmp/restart.txt` in the app folder) and waiting for `GET /api/health` to report the new release. If that never happens the deploy fails; the reason is then in the [log](#logs).
 
 The check covers that the server starts, not that it can send email. New or updated server dependencies still have to be installed on the host with NPM install in the control panel.
+
+## Logs
+
+The server logs its errors, why it couldn't start, and every API request with its status and duration. The log is at `https://ekorrhjulet.app/logs.php`, which Apache runs, so it also works when the app is down:
+
+```bash
+applog() { curl -N -H "X-Log-Token: $LOG_TOKEN" "https://ekorrhjulet.app/logs.php?$1"; }
+
+applog                     # the latest 200 lines
+applog lines=1000          # more of them
+applog follow=1            # the latest lines, then new ones as they come, for 5 minutes
+applog 'start=2027-01-01T18:00Z&end=2027-01-01T18:15Z'
+applog 'start=2027-01-01T19:00%2B01:00&follow=1'
+```
+
+Times in the log are in UTC. `start` and `end` need a time zone: `Z` or an offset, with `+` written as `%2B`. An empty line now and then while following only keeps the connection open.
+
+**Access** takes a token, which only works over https and in that header. To set it up, or to replace a token that leaked:
+
+1. Create one with `openssl rand -hex 32` and keep it in a password manager.
+2. Save it in the GitHub repository as the Actions secret `LOG_TOKEN`.
+3. Run the deploy workflow. It uploads only a hash of the token, outside the public folder, and checks that the page refuses requests without the token.
+
+Without the secret the page is closed to everyone.
+
+**What's in it:** users appear by id. Email addresses, login codes and tokens are masked before anything is written, and requests are logged by route, without the values in the URL. There is one file per UTC day in `data/logs`, kept for 14 days and limited to 10 MB.
+
+If not even the line `started release …` is there after a restart, the app failed before it could log. Passenger's reason is then in the domain's error log in the Inleed control panel.
 
 ## Environment
 
 | Variable | Default | Purpose |
 |---|---|---|
 | `PORT` | `3001` | API/app port |
-| `DATA_DIR` | `server/data` | SQLite DB + generated VAPID keys |
+| `DATA_DIR` | `server/data` | SQLite DB, generated VAPID keys and logs. `php/logs.php` expects the default |
 | `APP_ORIGIN` | `http://localhost:5173` | Public origin used in emails; https enables Secure cookies |
 | `SMTP_HOST` | _(unset)_ | SMTP server; set it to send mail. Unset and no `SMTP_URL` = log emails to stdout |
 | `SMTP_PORT` | `465` | `465` implicit TLS, `587` STARTTLS |

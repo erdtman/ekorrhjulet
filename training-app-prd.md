@@ -26,6 +26,7 @@ A companion web app to the calisthenics schedule. Mobile-first, installable to t
 - **Localization**: full UI translation, Swedish + English (§7).
 - **Week**: Monday-start (ISO) weeks for everyone (§7).
 - **Privacy**: activity private except to teams the user belongs to.
+- **Troubleshooting**: the server logs errors and requests, kept for 14 days. Whoever runs the app can read and follow the log over https with a secret token, also when the app is down. Users appear in it by id only; email addresses, login codes and tokens are masked.
 
 ## 4. Core constants & domain model
 

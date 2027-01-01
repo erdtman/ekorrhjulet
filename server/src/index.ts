@@ -1,21 +1,13 @@
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { createApp } from './app.js';
+import { join } from 'node:path';
 import { config } from './config.js';
-import { openDb } from './db.js';
-import { initPush } from './push.js';
-import { Repo } from './repo.js';
-import { startScheduler } from './scheduler.js';
+import { startLog } from './log.js';
 
-const db = openDb(join(config.dataDir, 'app.db'));
-const repo = new Repo(db);
-initPush();
-
-const here = dirname(fileURLToPath(import.meta.url)); // server/src or server/dist
-const app = createApp(repo, { clientDist: join(here, '..', '..', 'client', 'dist') });
-
-app.listen(config.port, () => {
-  console.log(`API listening on http://localhost:${config.port}`);
-});
-
-startScheduler(repo);
+/**
+ * Starts the log before the rest of the app is loaded, so that it also shows
+ * why the app can't start: a missing package, say, or a damaged file.
+ *
+ * Don't use top-level await in this file. Passenger loads it with require(),
+ * which refuses modules that do.
+ */
+startLog(join(config.dataDir, 'logs'), config.release);
+void import('./main.js');

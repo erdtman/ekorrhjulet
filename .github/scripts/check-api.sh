@@ -25,6 +25,6 @@ if [[ -n $running ]]; then
   echo "::error::The API still runs $running, so the app did not restart. Restart it in the Inleed control panel."
 else
   error_id=$(sed 's/<[^>]*>//g' "$body" | grep -A3 'Error ID' | grep -oE '\b[0-9a-f]{8}\b' | head -1) || true
-  echo "::error::The API did not come up with this release (HTTP $status). Look for the reason in the app's log in the Inleed control panel${error_id:+, under error ID $error_id}."
+  echo "::error::The API did not come up with this release (HTTP $status). Look for the reason in the log (see Logs in README.md), or else in the domain's error log in the Inleed control panel${error_id:+, under error ID $error_id}."
 fi
 exit 1
